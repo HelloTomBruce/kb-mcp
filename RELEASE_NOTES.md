@@ -1,3 +1,17 @@
+# kb-mcp v0.9.3 Release Notes
+
+## What's changed
+
+- **Admin Git Page — One-Click Sync Fix**:
+  - The one-click sync button now passes the page's Remote/Branch inputs through to `POST /api/git/sync` (previously it always synced `origin/main` regardless of the inputs, while the standalone pull/push buttons already respected them).
+- **Documentation Drift Cleanup**:
+  - README/CONTRIBUTING realigned with the code: 27 MCP tools (was 25), 43 CLI commands (was 28), 9 built-in document types (was 6).
+  - Production pin advice updated to `kb-mcp-lite>=0.9,<1.0`; added the v1.0 freeze preview (MCP tool signatures, CLI commands/exit codes, document schema, and storage format).
+  - Removed dead `docs/*.md` links (docs are no longer version-controlled); links now point to the bundled `kb://help/{doc}` resources (`architecture` / `cli-reference` / `quickstart`) and `RELEASE_NOTES.md`.
+  - Repository URLs unified to the actual remote `github.com/HelloTomBruce/kb-mcp`.
+
+---
+
 # kb-mcp v0.9.2 Release Notes
 
 ## What's changed

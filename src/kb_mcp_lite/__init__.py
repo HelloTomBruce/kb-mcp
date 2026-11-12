@@ -1,7 +1,7 @@
 """kb-mcp-lite: lightweight agent-native knowledge base.
 
 A local-first, schema-first, MCP-native knowledge base for LLM agents.
-See https://github.com/HelloTomBruce/kb-mcp-lite for the full spec.
+See https://github.com/HelloTomBruce/kb-mcp for the full spec.
 """
 
 from kb_mcp_lite.reranker import (
@@ -39,7 +39,7 @@ from kb_mcp_lite.schema import (
     slugify,
 )
 
-__version__ = "0.9.2"
+__version__ = "0.9.3"
 
 __all__ = [
     "__version__",
