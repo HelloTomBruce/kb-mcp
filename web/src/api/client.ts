@@ -293,11 +293,11 @@ export const api = {
     return handleResponse(res);
   },
 
-  async gitSync(message = 'sync: admin auto-commit'): Promise<any> {
+  async gitSync(message = 'sync: admin auto-commit', remote = 'origin', branch = 'main'): Promise<any> {
     const res = await fetch(`${BASE_URL}/git/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, remote, branch }),
     });
     return handleResponse(res);
   },

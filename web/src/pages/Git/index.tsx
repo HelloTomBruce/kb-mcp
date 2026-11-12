@@ -88,7 +88,12 @@ export const GitPage: React.FC = () => {
   });
 
   const syncMutation = useMutation({
-    mutationFn: () => api.gitSync('sync: admin auto-commit'),
+    mutationFn: () =>
+      api.gitSync(
+        'sync: admin auto-commit',
+        remoteName.trim() || 'origin',
+        remoteBranch.trim() || 'main',
+      ),
     onSuccess: (data) => {
       setSelectedDiffTarget(null);
       refreshAll();
