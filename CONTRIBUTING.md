@@ -39,8 +39,8 @@ kb-mcp/
 │   │   └── connection.py # Shared sqlite3 connection factory
 │   ├── migrations.py     # Forward-only SQL migration runner
 │   ├── md_io.py          # Markdown frontmatter parser + bulk import/export
-│   ├── mcp_server.py     # FastMCP server (25 tools, 13 resources, 7 prompts)
-│   ├── cli.py            # Click CLI (28 commands)
+│   ├── mcp_server.py     # FastMCP server (27 tools, 13 resources, 7 prompts)
+│   ├── cli.py            # Click CLI (43 commands)
 │   ├── admin/            # FastAPI web UI
 │   │   ├── routes_docs.py # Document CRUD + search
 │   │   └── routes_meta.py # Overview, links, graph, settings
@@ -58,7 +58,6 @@ kb-mcp/
 │   └── concurrency/
 │       └── write_lock.py # Cross-process flock-based write lock
 ├── tests/                # pytest suite (unit + E2E, real SQLite temp files)
-├── docs/                 # Architecture, CLI reference, relation vocabulary, scheduler
 ├── examples/             # MCP client configs + sample client scripts
 ├── pyproject.toml        # Build config, deps, ruff/mypy settings
 └── README.md
@@ -66,12 +65,13 @@ kb-mcp/
 
 ### Document types
 
-`kb-mcp` ships six built-in document types: `project`, `decision`, `lesson`,
-`glossary`, `person`, `faq`. Subclass `kb_mcp.schema.Document` to add your own.
+`kb-mcp` ships nine built-in document types: `project`, `decision`, `lesson`,
+`glossary`, `person`, `faq`, `api`, `runbook`, `release`. Subclass
+`kb_mcp.schema.Document` to add your own.
 
 ### MCP tools
 
-The MCP server (started by `kb serve`) exposes 25 tools, 13 resources, and 7 prompts over stdio. See `docs/cli-reference.md` for the complete list.
+The MCP server (started by `kb serve`) exposes 27 tools, 13 resources, and 7 prompts over stdio. Run `kb --help` or read the bundled `kb://help/cli-reference` resource for the complete list.
 
 ---
 
@@ -87,7 +87,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 Then:
 
 ```bash
-git clone https://github.com/zhangbei/kb-mcp
+git clone https://github.com/HelloTomBruce/kb-mcp
 cd kb-mcp
 uv sync --extra dev      # create .venv + install all dev deps
 ```
@@ -237,8 +237,8 @@ chore: bump ruff to 0.6 and apply new lint rules
 5. **Keep the diff focused.** One logical change per PR. Split unrelated
    refactors into their own PRs.
 6. **Update docs** if you change CLI flags, MCP tool signatures, the schema,
-   or the storage format. Affected files usually live in `docs/` and
-   `README.md`.
+   or the storage format. Affected files usually live in `README.md`,
+   `src/kb_mcp_lite/help/` and `RELEASE_NOTES.md`.
 7. **Open the PR** with a description covering:
    - What & why (link the issue)
    - How to test it
@@ -255,7 +255,7 @@ Maintainers look for:
 - ✅ `ruff` + `mypy` clean
 - ✅ Public API changes are documented
 - ✅ No secrets, no telemetry, no network calls in the library
-- ✅ Consistent with the architecture in `docs/architecture.md`
+- ✅ Consistent with the architecture in the bundled `kb://help/architecture` doc
 
 ---
 
@@ -279,7 +279,8 @@ Releases are automated via GitHub Actions. The process:
 ## Getting help
 
 - Open an issue for bugs or feature requests.
-- Check `docs/architecture.md` and `docs/requirements.md` for design context.
-- See `docs/plan.md` for the wave-by-wave implementation roadmap.
+- Check the bundled help docs (`kb://help/architecture`, `kb://help/cli-reference`,
+  or `src/kb_mcp_lite/help/*.md`) and `RELEASE_NOTES.md` for design context.
+- Product requirement docs (PRD) are maintained in DocMind, not in this repo.
 
 By participating, you agree to abide by the [Code of Conduct](./CODE_OF_CONDUCT.md).

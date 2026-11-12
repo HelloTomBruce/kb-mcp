@@ -146,9 +146,9 @@
 
 ---
 
-### 11. 🌐 MCP协议原生支持 (25工具/13资源/7提示)
+### 11. 🌐 MCP协议原生支持 (27工具/13资源/7提示)
 完全兼容MCP（Model Context Protocol）标准协议，任何支持MCP的客户端（Claude Desktop、Cursor、Composio等）都可以直接接入，AI自动获得以下能力：
-#### 25个内置工具
+#### 27个内置工具
 | 工具名称 | 功能说明 | AI使用场景 |
 |---|---|---|
 | `kb_add` | 创建文档 (支持 `aliases`, `metadata`, `source`) | AI学习到新知识后，自动沉淀结构化事实到知识库 |
@@ -564,8 +564,8 @@ uv run ruff check --fix .
 ### 项目结构说明
 ```
 src/kb_mcp_lite/
-├── cli.py              # Click CLI (28 commands)
-├── mcp_server.py       # FastMCP server (25 tools, 13 resources, 7 prompts)
+├── cli.py              # Click CLI (43 commands)
+├── mcp_server.py       # FastMCP server (27 tools, 13 resources, 7 prompts)
 ├── schema.py           # Document, Link, SearchHit, TypeRegistry, exceptions
 ├── store.py            # Store Protocol (interface contract)
 ├── store/              # SQLite存储核心
@@ -607,10 +607,12 @@ web/                    # 前端单页应用源码 (React + Tailwind + HeroUI)
 ---
 
 ## 📌 状态说明
-当前处于**Beta测试阶段**：
+当前处于**Beta测试阶段**（v0.9.x），正在向 v1.0 收敛：
 - API和存储格式从v0.5.0开始已经稳定，不会有破坏性变更
 - v0.8.0 新增：auto-link、关系词汇、调度器、嵌入队列、多跳图查询等
-- 生产环境使用建议锁定版本：`kb-mcp-lite>=0.8,<0.9`
+- v0.9.0 起：管理控制台完成纯 SPA 化，MCP 协议层完成握手契约与结构化错误硬化
+- 生产环境使用建议锁定版本：`kb-mcp-lite>=0.9,<1.0`
+- **v1.0 冻结承诺（预告）**：v1.0 将冻结 MCP 工具签名、CLI 命令与退出码、文档 Schema 与 SQLite 存储格式；之后的破坏性变更只出现在大版本。升级路径：从 `>=0.5` 任意版本升级仅需 pip 升级包，数据库前向迁移自动执行，无需手工干预
 - 欢迎提交Issue和PR，贡献代码请查看 [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 ---
@@ -621,11 +623,8 @@ MIT License，可自由使用、修改、分发，保留版权声明即可。
 ---
 
 ## 🔗 相关链接
-- **GitHub仓库**：https://github.com/HelloTomBruce/kb-mcp-lite
+- **GitHub仓库**：https://github.com/HelloTomBruce/kb-mcp
 - **PyPI包**：https://pypi.org/project/kb-mcp-lite/
-- **问题反馈**：https://github.com/HelloTomBruce/kb-mcp-lite/issues
-- **更新日志**：https://github.com/HelloTomBruce/kb-mcp-lite/releases
-- **架构文档**：[docs/architecture.md](./docs/architecture.md)
-- **CLI参考**：[docs/cli-reference.md](./docs/cli-reference.md)
-- **关系词汇**：[docs/relation-vocabulary.md](./docs/relation-vocabulary.md)
-- **计划任务**：[docs/scheduler.md](./docs/scheduler.md)
+- **问题反馈**：https://github.com/HelloTomBruce/kb-mcp/issues
+- **更新日志**：[RELEASE_NOTES.md](./RELEASE_NOTES.md) · https://github.com/HelloTomBruce/kb-mcp/releases
+- **内置帮助**：CLI 执行 `kb --help`；MCP 资源 `kb://help/{doc}` 随包提供架构说明、CLI 参考与快速上手（`architecture` / `cli-reference` / `quickstart`），永不失效
