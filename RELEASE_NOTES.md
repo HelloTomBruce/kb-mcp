@@ -1,3 +1,13 @@
+# kb-mcp v0.9.5 Release Notes
+
+## What's changed
+
+- **Embedding Diagnosability**:
+  - **Key fingerprint on auth errors**: a 401/403 from the embeddings API now reports which key value was actually sent — `embeddings API returned 401: ... (key used: pk-u...dsdp, len=51)` — so problems like a stale `SILICONFLOW_API_KEY` in the current shell shadowing the rotated key in `~/.zshrc` are identifiable at a glance. The full secret is never included (covered by a test assertion).
+  - **Vec-backend unavailability now warns once per process**: semantic mode still degrades to lexical-only by design, but the degradation was DEBUG-silent. If `sqlite-vec` is missing (e.g. a `uv tool install` without the vec extra) or the `docs_vec` table cannot be initialised, every embedding silently failed to persist while API calls succeeded. There is now a single `WARNING: semantic search disabled ... Install kb-mcp-lite[vec]` per process; per-doc behaviour is unchanged.
+
+---
+
 # kb-mcp v0.9.4 Release Notes
 
 ## What's changed
