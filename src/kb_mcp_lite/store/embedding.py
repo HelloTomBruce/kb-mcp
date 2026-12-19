@@ -7,6 +7,29 @@ from typing import TYPE_CHECKING, Any
 
 from kb_mcp_lite.schema import Document, NotFoundError, ValidationError
 
+logger = logging.getLogger("kb_mcp_lite.store.embedding")
+
+_vec_warning_emitted = False
+
+
+def _warn_vec_unavailable_once(reason: str) -> None:
+    """Warn once per process that the vector backend is unavailable.
+
+    Semantic mode degrades to lexical by design, but a fully silent
+    degradation makes misconfigured installs (e.g. a ``uv tool install``
+    without the ``vec`` extra) nearly impossible to diagnose — every
+    embedding silently fails to persist while the API calls succeed.
+    """
+    global _vec_warning_emitted
+    if _vec_warning_emitted:
+        return
+    _vec_warning_emitted = True
+    logger.warning(
+        "semantic search disabled: %s. "
+        "Install kb-mcp-lite[vec] (sqlite-vec + pysqlite3) to enable it.",
+        reason,
+    )
+
 
 class EmbeddingMixin:
     """Mixin providing embedding / vector-similarity methods.
@@ -163,6 +186,7 @@ class EmbeddingMixin:
         try:
             from sqlite_vec import serialize_float32
         except ImportError:
+            _warn_vec_unavailable_once("sqlite-vec is not installed")
             return
         self._vec_conn = None
         vec_conn = self._vec_conn_lazy()
@@ -220,6 +244,7 @@ class EmbeddingMixin:
         if not ensure_vec_table(conn, dim):
             # sqlite-vec unavailable or the DDL failed — degrade to
             # lexical-only search, as before.
+            _warn_vec_unavailable_once("the docs_vec table could not be initialised")
             try:
                 conn.close()
             except Exception:

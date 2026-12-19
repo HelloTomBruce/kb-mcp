@@ -105,6 +105,28 @@ def test_http_embedder_raises_on_5xx(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "500" in str(exc.value)
 
 
+def test_http_embedder_401_includes_key_fingerprint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Auth failures surface which key value was used, without leaking it."""
+    import httpx
+
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda *a, **kw: httpx.Response(401, json={"code": 30014, "message": "Token is invalid."}),
+    )
+    cfg = EmbeddingConfig(
+        base_url="https://api.example.com", model="x", api_key="pk-ub1234567890dsdp"
+    )
+    emb = HttpEmbedder(cfg)
+    with pytest.raises(EmbeddingError) as exc:
+        emb.embed("x")
+    msg = str(exc.value)
+    assert "401" in msg
+    assert "key used: pk-u...dsdp, len=19" in msg
+    # The full secret must never appear in the message.
+    assert "pk-ub1234567890dsdp" not in msg.replace("pk-u...dsdp", "")
+
+
 def test_http_embedder_raises_on_malformed_response(monkeypatch: pytest.MonkeyPatch) -> None:
     import httpx
 

@@ -7,6 +7,7 @@ to exercise the embedding-based similarity helpers in SqliteStore.
 from __future__ import annotations
 
 import hashlib
+import logging
 from pathlib import Path
 
 import pytest
@@ -271,3 +272,28 @@ class TestFindDuplicates:
         """The limit cap on returned pairs works."""
         results = store.find_duplicates(threshold=1.0, limit=3)
         assert len(results) <= 3
+
+
+class TestVecUnavailableWarning:
+    def test_warns_once_when_vec_backend_unavailable(
+        self,
+        store: SqliteStore,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """A broken vector backend degrades per doc but warns exactly once."""
+        from kb_mcp_lite.store import embedding as embedding_mod
+
+        monkeypatch.setattr(embedding_mod, "_vec_warning_emitted", False)
+        monkeypatch.setattr(embedding_mod, "ensure_vec_table", lambda *a, **k: False)
+
+        def _doc() -> Document:
+            return Document(id="proj/python-cli", type="(unknown)", title="t", body="b")
+
+        with caplog.at_level(logging.WARNING, logger="kb_mcp_lite.store.embedding"):
+            store._index_embedding(_doc())
+            store._index_embedding(_doc())
+
+        warnings = [r for r in caplog.records if "semantic search disabled" in r.getMessage()]
+        assert len(warnings) == 1
+        assert "kb-mcp-lite[vec]" in warnings[0].getMessage()

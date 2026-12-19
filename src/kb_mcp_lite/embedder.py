@@ -384,7 +384,15 @@ class HttpEmbedder:
             raise EmbeddingError(f"HTTP error calling {url}: {e}") from e
 
         if resp.status_code != 200:
-            raise EmbeddingError(f"embeddings API returned {resp.status_code}: {resp.text[:200]}")
+            detail = resp.text[:200]
+            if resp.status_code in (401, 403) and self._config.api_key:
+                # Auth failures are almost always "the wrong key value was
+                # resolved" (e.g. a stale env var shadowing the rotated key
+                # in ~/.zshrc). Surface a fingerprint so the mismatch is
+                # diagnosable at a glance without leaking the secret.
+                k = self._config.api_key
+                detail += f" (key used: {k[:4]}...{k[-4:]}, len={len(k)})"
+            raise EmbeddingError(f"embeddings API returned {resp.status_code}: {detail}")
 
         try:
             data = resp.json()
