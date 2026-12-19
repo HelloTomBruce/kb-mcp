@@ -895,7 +895,11 @@ def embed(ctx: click.Context, rebuild: bool, as_json: bool) -> None:
             click.echo("no embedder configured; set embedding in config file", err=True)
             sys.exit(1)
         n = store.reindex_embeddings(
-            progress_callback=lambda i, t: click.echo(f"  [{i}/{t}] embedding...", err=True)
+            # progress_callback contract: (processed, total, doc_id, is_ok)
+            progress_callback=lambda processed, total, doc_id, is_ok: click.echo(
+                f"  [{processed}/{total}] {doc_id} {'ok' if is_ok else 'FAILED'}",
+                err=True,
+            )
         )
         report = getattr(store, "last_reindex_report", {}) or {}
         dim = report.get("dim") or dim

@@ -205,3 +205,119 @@ def test_load_embedding_config_env_var_takes_precedence(
     assert cfg is not None
     assert cfg.base_url == "https://override.com"
     assert cfg.model == "m"
+
+
+# ---------------------------------------------------------------------------
+# API-key / Authorization resolution
+# ---------------------------------------------------------------------------
+
+
+def _clean_embedding_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in (
+        "KB_MCP_EMBEDDING_CONFIG",
+        "KB_MCP_EMBEDDING_URL",
+        "KB_MCP_EMBEDDING_BASE_URL",
+        "KB_MCP_EMBEDDING_MODEL",
+        "KB_MCP_EMBEDDING_API_KEY",
+        "SILICONFLOW_API_KEY",
+        "OPENAI_API_KEY",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_load_embedding_config_resolves_key_from_zshrc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """${SILICONFLOW_API_KEY} must resolve even when the launcher didn't source ~/.zshrc."""
+    _clean_embedding_env(monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / ".zshrc").write_text('export SILICONFLOW_API_KEY="sk-zsh"\n', encoding="utf-8")
+    cfg_path = tmp_path / "config.yaml"
+    cfg_path.write_text(
+        "embedding:\n"
+        "  url: https://api.siliconflow.cn/v1\n"
+        "  model: BAAI/bge-m3\n"
+        "  api_key: ${SILICONFLOW_API_KEY}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("KB_MCP_CONFIG", str(cfg_path))
+    cfg = load_embedding_config()
+    assert cfg is not None
+    assert cfg.api_key == "sk-zsh"
+
+
+def test_load_embedding_config_provider_env_key_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clean_embedding_env(monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("SILICONFLOW_API_KEY", "sk-provider")
+    cfg_path = tmp_path / "config.yaml"
+    cfg_path.write_text(
+        "embedding:\n  url: https://api.siliconflow.cn/v1\n  model: BAAI/bge-m3\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("KB_MCP_CONFIG", str(cfg_path))
+    cfg = load_embedding_config()
+    assert cfg is not None
+    assert cfg.api_key == "sk-provider"
+
+
+def test_load_embedding_config_unresolved_key_is_not_sent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clean_embedding_env(monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    cfg_path = tmp_path / "config.yaml"
+    cfg_path.write_text(
+        "embedding:\n"
+        "  url: http://localhost:11434/v1\n"
+        "  model: bge-m3\n"
+        "  api_key: ${NOT_DEFINED_ANYWHERE}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("KB_MCP_CONFIG", str(cfg_path))
+    cfg = load_embedding_config()
+    assert cfg is not None
+    assert cfg.api_key == ""
+
+
+def test_load_embedding_config_env_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _clean_embedding_env(monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("KB_MCP_EMBEDDING_URL", "https://api.siliconflow.cn/v1")
+    monkeypatch.setenv("KB_MCP_EMBEDDING_MODEL", "BAAI/bge-m3")
+    monkeypatch.setenv("KB_MCP_EMBEDDING_API_KEY", "sk-env")
+    cfg = load_embedding_config()
+    assert cfg is not None
+    assert cfg.base_url == "https://api.siliconflow.cn/v1"
+    assert cfg.model == "BAAI/bge-m3"
+    assert cfg.api_key == "sk-env"
+
+
+def test_http_embedder_sends_bearer_header_from_env_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import httpx
+
+    _clean_embedding_env(monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("KB_MCP_EMBEDDING_URL", "https://api.siliconflow.cn/v1")
+    monkeypatch.setenv("KB_MCP_EMBEDDING_MODEL", "BAAI/bge-m3")
+    monkeypatch.setenv("KB_MCP_EMBEDDING_API_KEY", "sk-env")
+
+    captured: dict[str, Any] = {}
+
+    def fake_post(url: str, *, headers: dict, content: str, timeout: float) -> httpx.Response:
+        captured["headers"] = headers
+        captured["url"] = url
+        return httpx.Response(200, json={"data": [{"embedding": [0.0] * 4}]})
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    cfg = load_embedding_config()
+    assert cfg is not None
+    HttpEmbedder(cfg).embed("hello")
+    assert captured["url"] == "https://api.siliconflow.cn/v1/embeddings"
+    assert captured["headers"]["Authorization"] == "Bearer sk-env"

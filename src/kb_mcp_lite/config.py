@@ -113,11 +113,22 @@ def get_embedding_model() -> str | None:
 
 
 def get_embedding_api_key() -> str | None:
-    """Return the embedding API key, if configured."""
+    """Return the embedding API key, if configured.
+
+    ``${VAR}`` references are expanded against the environment (and the
+    same dotenv/shell profile files used by the embedder), so callers
+    never receive a literal placeholder as a bearer token.
+    """
     block = get_embedding_block()
     if block is None:
         return None
-    return block.get("api_key")
+    raw = block.get("api_key") or block.get("apiKey") or block.get("api-key")
+    if not raw:
+        return None
+    from kb_mcp_lite.embedder import _load_dotenv, _resolve_api_key
+
+    _load_dotenv()
+    return _resolve_api_key(raw) or None
 
 
 def get_rerank_block() -> dict[str, Any] | None:
@@ -171,12 +182,16 @@ TEMPLATE = """# kb-mcp configuration
 # https://github.com/HelloTomBruce/kb-mcp-lite
 
 # Embedding service (optional — without it only lexical/fuzzy search works)
-# Supports any OpenAI-compatible /v1/embeddings endpoint.
+# Supports any OpenAI-compatible /v1/embeddings endpoint
+# (OpenAI, SiliconFlow, Ollama, vLLM, ...). When api_key is set,
+# requests carry "Authorization: Bearer <api_key>".
 # embedding:
 #   url: "http://localhost:11434/v1"     # e.g. Ollama
 #   model: "bge-m3"
 #   timeout: 120                         # seconds (Ollama cold-start may need >30)
-#   # api_key: "${OPENAI_API_KEY}"       # env var expansion supported
+#   # api_key: "${SILICONFLOW_API_KEY}"  # env var expansion supported
+#   # For SiliconFlow, SILICONFLOW_API_KEY / KB_MCP_EMBEDDING_API_KEY
+#   # are also picked up automatically when api_key is omitted.
 
 # Rerank service (optional — cross-encoder reranking for precision RAG)
 # Supports SiliconFlow, Cohere, Jina, Voyage, or any /v1/rerank endpoint.

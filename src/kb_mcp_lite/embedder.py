@@ -35,6 +35,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -142,56 +143,121 @@ def _expand_env(value: str) -> str:
     return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)", _sub, value)
 
 
-def _load_dotenv() -> None:
-    """Load ``~/.hermes/profiles/default/.env`` into ``os.environ``.
+def _parse_env_file(path: Path, *, override: bool) -> None:
+    """Load ``KEY=VALUE`` lines from a dotenv / shell profile file."""
+    if not path.exists():
+        return
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export ") :].strip()
+            if "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if not key:
+                continue
+            if override or key not in os.environ:
+                os.environ[key] = val
+    except Exception as e:
+        logger.debug("failed to load %s: %s", path, e)
 
-    Hermes stores API keys here; the MCP server process inherits them
-    via Hermes' own env injection, but when kb-mcp is invoked as a
-    standalone CLI (``kb search ...``) the .env is not auto-loaded.
-    This function bridges that gap for the standalone case.
+
+def _load_dotenv() -> None:
+    """Load credential files into ``os.environ``.
+
+    The MCP server process inherits the environment from its launcher,
+    which does not necessarily source the user's shell profile. When
+    kb-mcp runs as a standalone CLI or from a GUI/MCP host, variables
+    such as ``SILICONFLOW_API_KEY`` (referenced by ``${VAR}`` in
+    config.yaml) may therefore be missing.
+
+    Project ``.env`` and shell profiles only fill in variables that are
+    not already set. Hermes' own env files are loaded last and overwrite
+    existing values: Hermes may inject a redacted ``***`` placeholder
+    into ``os.environ`` for security, while the file holds the real key.
     """
+    # Lower priority: only fill unset variables.
+    for path in (
+        Path.cwd() / ".env",
+        Path.home() / ".zshrc",
+        Path.home() / ".bashrc",
+    ):
+        _parse_env_file(path, override=False)
+    # Higher priority: Hermes env files (first existing file wins).
     for path in (
         Path.home() / ".hermes" / "profiles" / "default" / ".env",
         Path.home() / ".hermes" / ".env",
     ):
-        if not path.exists():
-            continue
-        try:
-            for line in path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                if "=" not in line:
-                    continue
-                key, _, val = line.partition("=")
-                key = key.strip()
-                val = val.strip().strip('"').strip("'")
-                if key:
-                    # Always overwrite: Hermes may have injected a
-                    # redacted "***" placeholder into os.environ for
-                    # security; the .env file has the real value.
-                    os.environ[key] = val
-        except Exception as e:
-            logger.debug("failed to load %s: %s", path, e)
-        # First file that exists wins (default profile takes priority).
-        break
+        if path.exists():
+            _parse_env_file(path, override=True)
+            break
+
+
+def _resolve_api_key(raw: object) -> str:
+    """Expand ``${VAR}`` refs in an API key; never return a literal ref."""
+    expanded = _expand_env(str(raw or "").strip())
+    if re.search(r"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", expanded):
+        logger.warning(
+            "embedding api_key references an unset environment variable; "
+            "requests will be sent without Authorization"
+        )
+        return ""
+    return expanded
+
+
+def _provider_env_api_key(base_url: str) -> str:
+    """Fallback to a provider-specific API key env var for known hosts."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(base_url).hostname or "").lower()
+    candidates: list[str] = []
+    if "siliconflow" in host:
+        candidates.append("SILICONFLOW_API_KEY")
+    elif "openai" in host:
+        candidates.append("OPENAI_API_KEY")
+    for name in candidates:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return ""
 
 
 def load_embedding_config() -> EmbeddingConfig | None:
     """Resolve the embedding config in priority order.
 
-    1. ``KB_MCP_EMBEDDING_CONFIG`` env var (path to a YAML file).
-    2. ``KB_MCP_CONFIG`` env var → ``~/.config/kb-mcp/config.yaml``
+    1. ``KB_MCP_EMBEDDING_URL``/``KB_MCP_EMBEDDING_BASE_URL`` +
+       ``KB_MCP_EMBEDDING_MODEL`` (+ optional
+       ``KB_MCP_EMBEDDING_API_KEY``) env vars.
+    2. ``KB_MCP_EMBEDDING_CONFIG`` env var (path to a YAML file).
+    3. ``KB_MCP_CONFIG`` env var → ``~/.config/kb-mcp/config.yaml``
        (kb-mcp native config file — ``embedding:`` key).
-    3. ``~/.hermes/shared/kb_mcp_lite.yaml`` (shared override).
-    4. ``~/.hermes/config.yaml`` (Hermes compatibility).
+    4. ``~/.hermes/shared/kb_mcp_lite.yaml`` (shared override).
+    5. ``~/.hermes/config.yaml`` (Hermes compatibility).
 
     ``api_key`` values of the form ``${VAR}`` are expanded against
-    environment variables so secrets can live in ``.env`` rather than
-    config.yaml.
+    environment variables so secrets can live in ``.env``/shell profiles
+    rather than config.yaml. When the configured key is empty, known
+    providers fall back to their conventional env var (``SILICONFLOW_API_KEY``
+    for SiliconFlow, ``OPENAI_API_KEY`` for OpenAI).
     """
-    # Load Hermes' .env if present, so ${VAR} references resolve.
     _load_dotenv()
+    env_url = (
+        os.environ.get("KB_MCP_EMBEDDING_URL") or os.environ.get("KB_MCP_EMBEDDING_BASE_URL") or ""
+    ).strip()
+    env_model = os.environ.get("KB_MCP_EMBEDDING_MODEL", "").strip()
+    env_key = os.environ.get("KB_MCP_EMBEDDING_API_KEY", "").strip()
+    if env_url and env_model:
+        return EmbeddingConfig(
+            base_url=env_url,
+            model=env_model,
+            api_key=env_key or _provider_env_api_key(env_url),
+        )
+
     candidates: list[Path] = []
     env = os.environ.get("KB_MCP_EMBEDDING_CONFIG")
     if env:
@@ -210,16 +276,24 @@ def load_embedding_config() -> EmbeddingConfig | None:
         block = _extract_embedding_block(d)
         if not block:
             continue
-        base_url = _expand_env((block.get("base_url") or block.get("url") or "").strip())
-        model = (block.get("model") or "").strip()
+        base_url = env_url or _expand_env(
+            str(block.get("base_url") or block.get("url") or "").strip()
+        )
+        model = env_model or str(block.get("model") or "").strip()
         if not base_url or not model:
             logger.debug("%s: embedding block present but missing base_url/model", path)
             continue
+        raw_key = block.get("api_key") or block.get("apiKey") or block.get("api-key") or ""
+        api_key = env_key or _resolve_api_key(raw_key) or _provider_env_api_key(base_url)
+        try:
+            timeout = float(block.get("timeout") or 30.0)
+        except (TypeError, ValueError):
+            timeout = 30.0
         return EmbeddingConfig(
             base_url=base_url,
             model=model,
-            api_key=_expand_env((block.get("api_key") or "").strip()),
-            timeout=float(block.get("timeout") or 30.0),
+            api_key=api_key,
+            timeout=timeout,
         )
     return None
 
