@@ -1,3 +1,18 @@
+# kb-mcp v0.9.4 Release Notes
+
+## What's changed
+
+- **Embedding Auth Fix — Bearer Header Now Actually Sent**:
+  - Requests to OpenAI-compatible endpoints (SiliconFlow, OpenAI, MiniMax, vLLM, Ollama shim, ...) now reliably carry `Authorization: Bearer <key>`. Previously the key could silently go missing in two ways: config `api_key: ${VAR}` references did not resolve when the process wasn't launched from a shell (MCP server / GUI hosts — only `~/.hermes/**` env files were read, not `~/.zshrc` / `~/.bashrc` / project `.env`), and a still-unresolved literal placeholder (e.g. `${SILICONFLOW_API_KEY}`) was then sent **verbatim** as the Bearer token. Verified live against `api.siliconflow.cn` (4096-dim, 82/82 docs re-embedded).
+  - Env-file loading is now layered: project `.env` + shell profiles fill unset variables; Hermes env files still override (un-redacts `***` placeholders).
+  - An unresolved `${VAR}` placeholder is never sent anymore — the header is omitted with a warning instead.
+  - New provider fallback when `api_key` is omitted: `*.siliconflow.cn` → `SILICONFLOW_API_KEY`, `*.openai.com` → `OPENAI_API_KEY` (config `api_key` always wins; local no-auth services unaffected).
+  - New direct env config: `KB_MCP_EMBEDDING_URL` / `KB_MCP_EMBEDDING_BASE_URL` + `KB_MCP_EMBEDDING_MODEL` (+ optional `KB_MCP_EMBEDDING_API_KEY`). Also accepts `apiKey`/`api-key` key aliases and tolerates invalid `timeout` values. `get_embedding_api_key()` expands placeholders the same way.
+- **CLI Fix — `kb embed --rebuild` No Longer Crashes**:
+  - The progress callback in the CLI still used the old 2-arg signature while `reindex_embeddings` had moved to the 4-arg contract `(processed, total, doc_id, is_ok)` (introduced for the web progress bar), so `kb embed --rebuild` always failed with a `TypeError`. Progress now prints per-doc `ok`/`FAILED` lines.
+
+---
+
 # kb-mcp v0.9.3 Release Notes
 
 ## What's changed
