@@ -15,12 +15,14 @@ from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 
 from kb_mcp_lite.admin import ApiLinkWrite
 from kb_mcp_lite.admin._helpers import (
+    count_links,
     json_error,
     list_links,
     open_store,
     overview_payload,
     schema_version,
     serialize_link,
+    titles_for,
 )
 from kb_mcp_lite.admin._helpers import serialize_doc as _serialize_doc
 from kb_mcp_lite.schema import DuplicateError, IntegrityError, NotFoundError, ValidationError
@@ -105,13 +107,29 @@ def register_meta_routes(app: FastAPI) -> None:
             return JSONResponse({"items": store.audit_log(limit=limit), "count": limit})
 
     @app.get("/api/links")
-    def api_links() -> JSONResponse:
+    def api_links(limit: int = 500, offset: int = 0, doc_id: str = "") -> JSONResponse:
+        limit = min(max(1, limit), 2000)
+        offset = max(0, offset)
         with open_store(app) as store:
-            links = list_links(store)
+            links = list_links(store, limit=limit, offset=offset, doc_id=doc_id or None)
+            total = count_links(store, doc_id=doc_id or None)
+            titles = titles_for(
+                store,
+                [lid for link in links for lid in (link.from_id, link.to_id)],
+            )
+            items = []
+            for link in links:
+                payload = serialize_link(link)
+                payload["from_title"] = titles.get(link.from_id)
+                payload["to_title"] = titles.get(link.to_id)
+                items.append(payload)
             return JSONResponse(
                 {
-                    "items": [serialize_link(link) for link in links],
-                    "count": len(links),
+                    "items": items,
+                    "count": len(items),
+                    "total": total,
+                    "limit": limit,
+                    "offset": offset,
                 }
             )
 

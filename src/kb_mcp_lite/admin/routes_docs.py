@@ -13,6 +13,7 @@ from kb_mcp_lite.admin._helpers import (
     open_store,
     patch_document,
     serialize_doc,
+    serialize_doc_summary,
     serialize_hit,
     serialize_link,
     split_tags,
@@ -36,19 +37,28 @@ def register_doc_routes(app: FastAPI) -> None:
         type: str = "",
         tag: str = "",
         include_deleted: bool = False,
+        limit: int = 50,
+        offset: int = 0,
     ) -> JSONResponse:
+        limit = min(max(1, limit), 500)
+        offset = max(0, offset)
         with open_store(app) as store:
-            docs = filtered_documents(
+            docs, total = filtered_documents(
                 store,
                 q=q,
                 doc_type=type,
                 tag=tag,
                 include_deleted=include_deleted,
+                limit=limit,
+                offset=offset,
             )
             return JSONResponse(
                 {
-                    "items": [serialize_doc(doc) for doc in docs],
-                    "count": len(docs),
+                    "items": [serialize_doc_summary(doc) for doc in docs],
+                    "count": total,
+                    "count_capped": bool(q.strip()) and total >= 100,
+                    "limit": limit,
+                    "offset": offset,
                 }
             )
 

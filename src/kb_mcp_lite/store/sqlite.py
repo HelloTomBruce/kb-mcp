@@ -414,6 +414,47 @@ class SqliteStore(MaintenanceMixin, SearchMixin, VersioningMixin, EmbeddingMixin
         doc.aliases = [r["alias"] for r in aliases_rows]
         return doc
 
+    def _document_filter_sql(
+        self,
+        type: str | None,
+        tags: builtins.list[str] | None,
+        link_to: str | None,
+        link_from: str | None,
+        include_deleted: bool,
+    ) -> tuple[builtins.list[str], builtins.list[str], builtins.list[object]]:
+        """Build JOINs/conditions/params shared by :meth:`list` and :meth:`count`.
+
+        Tag filtering is done in SQL via ``json_each`` so pagination stays
+        correct regardless of result size (each required tag contributes its
+        own EXISTS clause: all tags must be present).
+        """
+        joins: builtins.list[str] = []
+        conditions = ["1=1"]
+        params: builtins.list[object] = []
+
+        if not include_deleted:
+            conditions.append("d.deleted_at IS NULL")
+
+        if type:
+            conditions.append("d.type = ?")
+            params.append(type)
+
+        for tag in tags or []:
+            conditions.append("EXISTS (SELECT 1 FROM json_each(d.tags) je WHERE je.value = ?)")
+            params.append(tag)
+
+        if link_to:
+            joins.append("LEFT JOIN links l_to ON l_to.from_id = d.id")
+            conditions.append("l_to.to_id = ?")
+            params.append(link_to)
+
+        if link_from:
+            joins.append("LEFT JOIN links l_from ON l_from.to_id = d.id")
+            conditions.append("l_from.from_id = ?")
+            params.append(link_from)
+
+        return joins, conditions, params
+
     def list(
         self,
         type: str | None = None,
@@ -428,7 +469,7 @@ class SqliteStore(MaintenanceMixin, SearchMixin, VersioningMixin, EmbeddingMixin
 
         Args:
             type: Filter by document type
-            tags: Filter by tags (all tags must be present)
+            tags: Filter by tags (all tags must be present, matched in SQL)
             link_to: Filter documents that link to the given document ID
             link_from: Filter documents that are linked from the given document ID
             limit: Maximum number of results to return (1-1000)
@@ -440,44 +481,45 @@ class SqliteStore(MaintenanceMixin, SearchMixin, VersioningMixin, EmbeddingMixin
         if offset < 0:
             raise ValidationError("offset must be >= 0")
 
+        joins, conditions, params = self._document_filter_sql(
+            type, tags, link_to, link_from, include_deleted
+        )
+
         sql_parts = ["SELECT DISTINCT d.* FROM documents d"]
-        params: list[object] = []
-        joins = []
-        conditions = ["1=1"]
-
-        if not include_deleted:
-            conditions.append("d.deleted_at IS NULL")
-
-        if type:
-            conditions.append("d.type = ?")
-            params.append(type)
-
-        if link_to:
-            joins.append("LEFT JOIN links l_to ON l_to.from_id = d.id")
-            conditions.append("l_to.to_id = ?")
-            params.append(link_to)
-
-        if link_from:
-            joins.append("LEFT JOIN links l_from ON l_from.to_id = d.id")
-            conditions.append("l_from.from_id = ?")
-            params.append(link_from)
-
-        if joins:
-            sql_parts.extend(joins)
-
+        sql_parts.extend(joins)
         sql_parts.append("WHERE " + " AND ".join(conditions))
         sql_parts.append("ORDER BY d.updated_at DESC, d.id ASC LIMIT ? OFFSET ?")
         params.extend([limit, offset])
 
         sql = " ".join(sql_parts)
         rows = self._conn.execute(sql, params).fetchall()
-        docs = [self._row_to_doc(r) for r in rows]
+        return [self._row_to_doc(r) for r in rows]
 
-        if tags:
-            wanted = set(tags)
-            docs = [d for d in docs if wanted.issubset(set(d.tags))]
+    def count(
+        self,
+        type: str | None = None,
+        tags: builtins.list[str] | None = None,
+        link_to: str | None = None,
+        link_from: str | None = None,
+        include_deleted: bool = False,
+    ) -> int:
+        """Count documents matching the same filters as :meth:`list`.
 
-        return docs
+        Use this alongside ``list(limit=..., offset=...)`` to drive accurate
+        pagination totals.
+        """
+        joins, conditions, params = self._document_filter_sql(
+            type, tags, link_to, link_from, include_deleted
+        )
+        sql = " ".join(
+            [
+                "SELECT COUNT(DISTINCT d.id) FROM documents d",
+                *joins,
+                "WHERE " + " AND ".join(conditions),
+            ]
+        )
+        row = self._conn.execute(sql, params).fetchone()
+        return int(row[0]) if row else 0
 
     # ---- write operations ------------------------------------------------------
 

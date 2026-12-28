@@ -228,17 +228,33 @@ def filtered_documents(
     doc_type: str = "",
     tag: str = "",
     include_deleted: bool = False,
-) -> list[Document]:
+    limit: int = 50,
+    offset: int = 0,
+) -> tuple[list[Document], int]:
+    """Filtered, paginated document page. Returns ``(page_items, total_matching)``.
+
+    Plain and tag paths page natively via ``store.count`` + ``store.list``.
+    The search path is bounded by ``store.search``'s contract (limit <= 100),
+    so ``total`` reflects at most one full search window.
+    """
     tags = [tag] if tag else None
     if q.strip():
         hits = store.search(q, type=doc_type or None, tags=tags, limit=100, mode="hybrid")
-        return [hit.doc for hit in hits]
-    return store.list(
+        docs = [hit.doc for hit in hits]
+        return docs[offset : offset + limit], len(docs)
+    total = store.count(
         type=doc_type or None,
         tags=tags,
-        limit=200,
         include_deleted=include_deleted,
     )
+    docs = store.list(
+        type=doc_type or None,
+        tags=tags,
+        limit=min(max(1, limit), 1000),
+        offset=max(0, offset),
+        include_deleted=include_deleted,
+    )
+    return docs, total
 
 
 def create_document(
@@ -289,20 +305,77 @@ def patch_document(
     return store.update(doc_id, **fields)
 
 
-def count_links(store: SqliteStore) -> int:
+def count_links(store: SqliteStore, doc_id: str | None = None) -> int:
+    if doc_id:
+        row = store._conn.execute(
+            "SELECT COUNT(*) FROM links WHERE from_id = ? OR to_id = ?",
+            [doc_id, doc_id],
+        ).fetchone()
+        return int(row[0]) if row else 0
     return int(store._conn.execute("SELECT COUNT(*) FROM links").fetchone()[0])
 
 
-def list_links(store: SqliteStore) -> list[Link]:
+def titles_for(store: SqliteStore, doc_ids: list[str]) -> dict[str, str | None]:
+    """Batch id→title lookup (one query) for a page of link endpoints."""
+    uniq = sorted({d for d in doc_ids if d})
+    if not uniq:
+        return {}
+    placeholders = ",".join("?" * len(uniq))
     rows = store._conn.execute(
-        "SELECT from_id, to_id, rel, created_at FROM links ORDER BY created_at DESC, from_id, to_id"
+        f"SELECT id, title FROM documents WHERE id IN ({placeholders})", uniq
     ).fetchall()
+    found = {row[0]: row[1] for row in rows}
+    return {doc_id: found.get(doc_id) for doc_id in uniq}
+
+
+def list_links(
+    store: SqliteStore,
+    limit: int | None = None,
+    offset: int = 0,
+    doc_id: str | None = None,
+) -> list[Link]:
+    query = "SELECT from_id, to_id, rel, created_at FROM links"
+    params: list[Any] = []
+    if doc_id:
+        query += " WHERE from_id = ? OR to_id = ?"
+        params.extend([doc_id, doc_id])
+    query += " ORDER BY created_at DESC, from_id, to_id"
+    if limit is not None:
+        query += " LIMIT ? OFFSET ?"
+        params.extend([int(limit), max(0, int(offset))])
+    rows = store._conn.execute(query, params).fetchall()
     return [store._row_to_link(row) for row in rows]
 
 
 def serialize_doc(doc: Document) -> dict[str, Any]:
     payload = doc.model_dump(mode="json")
     payload["tags"] = list(doc.tags)
+    return payload
+
+
+_LIST_PREVIEW_CHARS = 200
+
+
+def serialize_doc_summary(doc: Document) -> dict[str, Any]:
+    """Lightweight list payload: no body/metadata/sections (list views only
+    render a 2-line preview). Cuts /api/docs payload by ~90% on large vaults."""
+    body = doc.body or ""
+    preview = body[:_LIST_PREVIEW_CHARS] + "…" if len(body) > _LIST_PREVIEW_CHARS else body
+    payload = doc.model_dump(
+        mode="json",
+        include={
+            "id": True,
+            "title": True,
+            "type": True,
+            "tags": True,
+            "aliases": True,
+            "source": True,
+            "created_at": True,
+            "updated_at": True,
+            "deleted_at": True,
+        },
+    )
+    payload["body_preview"] = preview
     return payload
 
 
@@ -379,6 +452,7 @@ __all__ = [
     "BUILTIN_TYPES",
     "DOC_TYPES",
     "count_links",
+    "titles_for",
     "create_default_store",
     "create_document",
     "filtered_documents",

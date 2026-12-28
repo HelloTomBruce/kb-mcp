@@ -397,3 +397,74 @@ def test_custom_types_vault_isolation(tmp_path: Path) -> None:
     # Check vault2 has v2_only and vault1 does not
     assert any(t["name"] == "v2_only" for t in client2.get("/api/types").json()["types"])
     assert not any(t["name"] == "v2_only" for t in client1.get("/api/types").json()["types"])
+
+
+def test_store_list_count_parity(tmp_path: Path) -> None:
+    """store.count() must agree with store.list() for every filter combination."""
+    store = make_store(tmp_path)
+    for i in range(20):
+        tags = ["alpha"] if i % 2 == 0 else ["beta"]
+        if i % 6 == 0:
+            tags = ["alpha", "beta"]
+        store.add(
+            Document(id=f"tech/doc-{i:02d}", type="tech", title=f"Doc {i}", body="x", tags=tags)
+        )
+    store.delete("tech/doc-00")
+
+    for kwargs in (
+        {},
+        {"type": "tech"},
+        {"tags": ["alpha"]},
+        {"tags": ["alpha", "beta"]},
+        {"include_deleted": True},
+        {"tags": ["alpha"], "include_deleted": True},
+    ):
+        docs = store.list(limit=1000, **kwargs)
+        assert store.count(**kwargs) == len(docs), kwargs
+        if kwargs.get("tags"):
+            wanted = set(kwargs["tags"])
+            assert all(wanted.issubset(set(d.tags)) for d in docs), kwargs
+
+
+def test_admin_docs_tag_pagination(tmp_path: Path) -> None:
+    store = make_store(tmp_path)
+    for i in range(30):
+        store.add(
+            Document(
+                id=f"tech/doc-{i:02d}",
+                type="tech",
+                title=f"Doc {i}",
+                body="x",
+                tags=["alpha"] if i % 2 == 0 else ["beta"],
+            )
+        )
+    client = TestClient(create_app(store=store))
+
+    first = client.get("/api/docs", params={"tag": "alpha", "limit": 5, "offset": 0}).json()
+    assert first["count"] == 15 and len(first["items"]) == 5
+
+    mid = client.get("/api/docs", params={"tag": "alpha", "limit": 5, "offset": 10}).json()
+    assert len(mid["items"]) == 5
+
+    last = client.get("/api/docs", params={"tag": "alpha", "limit": 5, "offset": 10 + 5}).json()
+    assert len(last["items"]) == 0
+
+    tail = client.get("/api/docs", params={"tag": "alpha", "limit": 5, "offset": 14}).json()
+    assert len(tail["items"]) == 1
+
+
+def test_admin_links_doc_id_filter(tmp_path: Path) -> None:
+    store = make_store(tmp_path)
+    for doc_id in ("x/a", "x/b", "x/c"):
+        store.add(Document(id=doc_id, type="tech", title=doc_id.upper(), body=""))
+    store.link("x/a", "x/b", rel="relates-to")
+    store.link("x/c", "x/a", rel="relates-to")
+    client = TestClient(create_app(store=store))
+
+    payload = client.get("/api/links", params={"doc_id": "x/a"}).json()
+    assert payload["total"] == 2 and len(payload["items"]) == 2
+    assert all(link["from_id"] == "x/a" or link["to_id"] == "x/a" for link in payload["items"])
+    assert payload["items"][0]["to_title"] or payload["items"][0]["from_title"]
+
+    unfiltered = client.get("/api/links", params={"limit": 50}).json()
+    assert unfiltered["total"] == 3
