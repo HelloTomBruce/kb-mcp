@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,7 +7,6 @@ import {
   Button,
   Tabs,
   Tab,
-  Spinner,
   Select,
   SelectItem,
 } from '@heroui/react';
@@ -98,10 +98,10 @@ export const DocDetailPage: React.FC = () => {
     enabled: !isNew && !!docId && activeTab === 'history',
   });
 
-  // Load all links
+  // Load links touching this document only (server-side doc_id filter).
   const { data: allLinksData, refetch: refetchLinks } = useQuery({
-    queryKey: ['links'],
-    queryFn: () => api.getLinks(),
+    queryKey: ['links', { doc_id: docId }],
+    queryFn: () => api.getLinks({ doc_id: docId || undefined }),
     enabled: !isNew && !!docId && activeTab === 'links',
   });
 
@@ -124,7 +124,7 @@ export const DocDetailPage: React.FC = () => {
       setIdValue(doc.id);
       setTypeValue(doc.type);
       setTitleValue(doc.title);
-      setBodyValue(doc.body);
+      setBodyValue(doc.body || '');
       setTagsValue((doc.tags || []).join(', '));
       setSourceValue(doc.source || '');
     }
@@ -245,9 +245,7 @@ export const DocDetailPage: React.FC = () => {
 
   if (!isNew && isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label="Loading document details..." />
-      </div>
+<PageSkeleton label="Loading document details..." />
     );
   }
 
@@ -407,7 +405,7 @@ export const DocDetailPage: React.FC = () => {
       {(activeTab === 'content' || isNew) && (
         <div className="space-y-6">
           {/* Metadata Form */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-[11px] font-medium text-zinc-500 uppercase tracking-wider mb-1">
@@ -540,7 +538,7 @@ export const DocDetailPage: React.FC = () => {
 
           {/* Editor Header Mode switch */}
           {isEditing && (
-            <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs px-4 py-2.5 flex items-center justify-between">
+            <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs px-4 py-2.5 flex items-center justify-between">
               <span className="font-semibold text-zinc-500 uppercase tracking-wider text-[11px]">
                 {t('docDetail.editorPlaceholder')}
               </span>
@@ -561,7 +559,7 @@ export const DocDetailPage: React.FC = () => {
                       className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition-all ${
                         isActive
                           ? 'bg-white dark:bg-white text-black dark:text-black font-semibold shadow-xs'
-                          : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-zinc-100'
+                          : 'text-muted hover:text-black dark:hover:text-zinc-100'
                       }`}
                     >
                       {label}
@@ -573,7 +571,7 @@ export const DocDetailPage: React.FC = () => {
           )}
 
           {/* Body Box */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs overflow-hidden">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs overflow-hidden">
             {!isEditing ? (
               <div className="p-8">
                 {bodyValue ? (
@@ -588,7 +586,7 @@ export const DocDetailPage: React.FC = () => {
                   value={bodyValue}
                   onChange={(e) => setBodyValue(e.target.value)}
                   placeholder="Write your markdown knowledge documentation here..."
-                  className="w-full h-full p-6 bg-zinc-50/50 dark:bg-black text-zinc-900 dark:text-zinc-100 font-mono text-xs resize-none focus:outline-hidden leading-relaxed"
+                  className="w-full h-full p-6 bg-zinc-50/50 dark:bg-black text-ink font-mono text-xs resize-none focus:outline-hidden leading-relaxed"
                   spellCheck={false}
                 />
                 <div className="p-6 overflow-y-auto max-h-[600px]">
@@ -600,7 +598,7 @@ export const DocDetailPage: React.FC = () => {
                 value={bodyValue}
                 onChange={(e) => setBodyValue(e.target.value)}
                 placeholder="Write your markdown knowledge documentation here..."
-                className="w-full min-h-[500px] p-6 bg-zinc-50/50 dark:bg-black text-zinc-900 dark:text-zinc-100 font-mono text-xs resize-y focus:outline-hidden leading-relaxed"
+                className="w-full min-h-[500px] p-6 bg-zinc-50/50 dark:bg-black text-ink font-mono text-xs resize-y focus:outline-hidden leading-relaxed"
                 spellCheck={false}
               />
             ) : (
@@ -616,7 +614,7 @@ export const DocDetailPage: React.FC = () => {
       {activeTab === 'links' && !isNew && (
         <div className="space-y-6">
           {/* Add Link Form */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-3">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-3">
             <h3 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
               <Plus className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
               Add Relation Link Edge
@@ -666,7 +664,7 @@ export const DocDetailPage: React.FC = () => {
                 className="flex-1 min-w-[240px] font-mono text-xs"
                 classNames={{
                   inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-9 text-xs shadow-2xs',
-                  input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+                  input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
                 }}
               />
 
@@ -683,7 +681,7 @@ export const DocDetailPage: React.FC = () => {
           {/* Links Tables */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Outbound */}
-            <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-3">
+            <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-3">
               <h4 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center justify-between">
                 <span>Outbound Links (This Doc → Target)</span>
                 <span className="text-xs text-zinc-500 font-mono">({outboundLinks.length})</span>
@@ -700,7 +698,7 @@ export const DocDetailPage: React.FC = () => {
                           to={`/docs/${encodeURIComponent(l.to_id)}`}
                           className="hover:text-black dark:hover:text-white flex items-center gap-1 text-zinc-700 dark:text-zinc-300 font-semibold"
                         >
-                          {l.to_id} <ExternalLink className="w-3 h-3 text-zinc-400" />
+                          {l.to_title || l.to_id} <ExternalLink className="w-3 h-3 text-zinc-400" />
                         </Link>
                       </div>
                       <Button
@@ -721,7 +719,7 @@ export const DocDetailPage: React.FC = () => {
             </div>
 
             {/* Inbound */}
-            <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-3">
+            <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-3">
               <h4 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center justify-between">
                 <span>Inbound Links (Source → This Doc)</span>
                 <span className="text-xs text-zinc-500 font-mono">({inboundLinks.length})</span>
@@ -735,7 +733,7 @@ export const DocDetailPage: React.FC = () => {
                           to={`/docs/${encodeURIComponent(l.from_id)}`}
                           className="hover:text-black dark:hover:text-white flex items-center gap-1 text-zinc-700 dark:text-zinc-300 font-semibold"
                         >
-                          {l.from_id} <ExternalLink className="w-3 h-3 text-zinc-400" />
+                          {l.from_title || l.from_id} <ExternalLink className="w-3 h-3 text-zinc-400" />
                         </Link>
                         <span className="px-2 py-0.5 rounded-full text-[10px] bg-zinc-100 dark:bg-white/[0.04] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-white/[0.08]">
                           {l.rel}
@@ -764,7 +762,7 @@ export const DocDetailPage: React.FC = () => {
       {/* TAB 3: History & Snapshots */}
       {activeTab === 'history' && !isNew && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
             <h3 className="font-semibold text-sm text-zinc-900 dark:text-white">
               Historical Snapshots & Version Diff
             </h3>
@@ -779,7 +777,7 @@ export const DocDetailPage: React.FC = () => {
                       className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all ${
                         selectedVersion === v.version
                           ? 'bg-black dark:bg-white text-white dark:text-black font-semibold shadow-xs'
-                          : 'bg-zinc-100 dark:bg-white/[0.04] text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white border border-zinc-200 dark:border-white/[0.08]'
+                          : 'bg-zinc-100 dark:bg-white/[0.04] text-muted hover:text-black dark:hover:text-white border border-zinc-200 dark:border-white/[0.08]'
                       }`}
                     >
                       v{v.version} ({v.created_at ? v.created_at.split('T')[0] : ''})

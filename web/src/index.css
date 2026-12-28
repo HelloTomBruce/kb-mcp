@@ -2,82 +2,126 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: 0 0% 98%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --border: 240 5.9% 90%;
-  }
-
-  .dark {
-    --background: 0 0% 0%;
-    --foreground: 0 0% 96%;
-    --card: 240 10% 4%;
-    --card-foreground: 0 0% 96%;
-    --border: 240 3.7% 15.9%;
-  }
+/* ---------------------------------------------------------------------------
+ * Semantic color tokens (single source of truth, consumed by tailwind.config.js)
+ * bg-card / bg-card/80, text-ink, text-muted, text-faint
+ * ------------------------------------------------------------------------- */
+:root {
+  --kb-card: 255 255 255;   /* card surface: white */
+  --kb-ink: 24 24 27;       /* primary text: zinc-900 */
+  --kb-muted: 82 82 91;     /* secondary text: zinc-600 */
+  --kb-faint: 82 82 91;     /* zinc-600, >= 5.6:1 on white and zinc-50 (AA) */
 }
 
+.dark {
+  --kb-card: 14 14 18;      /* #0e0e12, aligned with HeroUI dark content1 */
+  --kb-ink: 244 244 246;    /* off-white, never pure white */
+  --kb-muted: 161 161 170;  /* zinc-400, >= 7:1 on card */
+  --kb-faint: 142 142 152;  /* grok-muted, >= 5.5:1 on card (AA) */
+}
+
+/* Unified near-black app background (was pure #000000; HeroUI dark background
+ * in tailwind.config.js uses the same value). */
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Geist', 'Inter', 'Segoe UI', Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 html.dark body {
-  background-color: #000000;
-  color: #f4f4f6;
+  background-color: #09090b;
+  color: rgb(var(--kb-ink));
 }
 
 html:not(.dark) body {
   background-color: #fcfcfd;
-  color: #09090b;
+  color: rgb(var(--kb-ink));
 }
 
-/* Grok Glass Card */
-.grok-card {
-  border-radius: 1rem;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+/* ---------------------------------------------------------------------------
+ * Micro-motion layer (all gated behind prefers-reduced-motion)
+ * ------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Page content fade-and-rise on route change (Layout keys <main> inner div
+   * by location.pathname so the animation replays per route). */
+  @keyframes kb-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .kb-page-enter {
+    animation: kb-page-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  /* Tactile press feedback on interactive elements. */
+  button:not(:disabled) {
+    transition: transform 0.12s ease;
+  }
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  /* Skeleton shimmer sweep. */
+  .kb-shimmer::after {
+    animation: kb-shimmer-sweep 1.6s ease-in-out infinite;
+  }
+}
+@keyframes kb-shimmer-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
 }
 
-.dark .grok-card {
-  background: rgba(14, 14, 18, 0.75);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.kb-shimmer {
+  position: relative;
+  overflow: hidden;
 }
-.dark .grok-card:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+.kb-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+}
+html:not(.dark) .kb-shimmer::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kb-shimmer::after {
+    animation: none;
+  }
 }
 
-html:not(.dark) .grok-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+/* Scrollbars */
+html.dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
-html:not(.dark) .grok-card:hover {
-  border-color: rgba(0, 0, 0, 0.15);
-}
-
-/* Grok Custom Scrollbars */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
+html.dark ::-webkit-scrollbar-track {
   background: transparent;
 }
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
   border-radius: 9999px;
 }
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+html:not(.dark) ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html:not(.dark) ::-webkit-scrollbar-track {
+  background: transparent;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb {
   background: rgba(0, 0, 0, 0.15);

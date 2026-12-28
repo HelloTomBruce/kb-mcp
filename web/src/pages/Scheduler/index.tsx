@@ -1,10 +1,10 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
   Switch,
-  Spinner,
 } from '@heroui/react';
 import {
   Clock,
@@ -67,9 +67,7 @@ export const SchedulerPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('scheduler.loadingTasks')} />
-      </div>
+<PageSkeleton label={t('scheduler.loadingTasks')} />
     );
   }
 
@@ -105,7 +103,7 @@ export const SchedulerPage: React.FC = () => {
 
       {/* Engine Status Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
           <div>
             <div className="text-[11px] text-zinc-500 uppercase font-medium">{t('scheduler.engine')}</div>
             <div className="text-base font-bold text-zinc-900 dark:text-white mt-1 flex items-center gap-2">
@@ -116,7 +114,7 @@ export const SchedulerPage: React.FC = () => {
           <Activity className="w-5 h-5 text-zinc-400" />
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
           <div>
             <div className="text-[11px] text-zinc-500 uppercase font-medium">{t('scheduler.activeJobs')}</div>
             <div className="text-2xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">
@@ -126,7 +124,7 @@ export const SchedulerPage: React.FC = () => {
           <Clock className="w-5 h-5 text-zinc-400" />
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
           <div>
             <div className="text-[11px] text-zinc-500 uppercase font-medium">{t('scheduler.recordedExecutions')}</div>
             <div className="text-2xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">
@@ -138,7 +136,7 @@ export const SchedulerPage: React.FC = () => {
       </div>
 
       {/* Configured Scheduled Tasks */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
         <h2 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
           <Clock className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
           {t('scheduler.taskList')}
@@ -170,7 +168,7 @@ export const SchedulerPage: React.FC = () => {
                     />
                   </td>
                   <td className="p-3.5">
-                    <div className="font-semibold text-zinc-900 dark:text-zinc-100 font-mono text-sm">
+                    <div className="font-semibold text-ink font-mono text-sm">
                       {task.name}
                     </div>
                     {task.description && (
@@ -223,7 +221,7 @@ export const SchedulerPage: React.FC = () => {
       </div>
 
       {/* Task Execution History */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
         <h2 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
           <History className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
           {t('scheduler.executionLog')}

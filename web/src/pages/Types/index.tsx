@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,6 @@ import {
   ModalBody,
   ModalFooter,
   useDisclosure,
-  Spinner,
   Tooltip,
 } from '@heroui/react';
 import {
@@ -93,9 +93,7 @@ export const TypesPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('common.loading')} />
-      </div>
+<PageSkeleton label={t('common.loading')} />
     );
   }
 
@@ -128,29 +126,29 @@ export const TypesPage: React.FC = () => {
 
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
+        <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
           <div className="text-[11px] font-medium text-zinc-500 uppercase">{t('types.title')}</div>
           <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">{stats.total}</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
+        <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
           <div className="text-[11px] font-medium text-zinc-500 uppercase">{t('types.builtIn')}</div>
           <div className="text-xl font-bold text-zinc-700 dark:text-zinc-300 mt-1 font-mono">{stats.builtin}</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
+        <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
           <div className="text-[11px] font-medium text-zinc-500 uppercase">{t('types.custom')}</div>
           <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">{stats.custom}</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
+        <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs">
           <div className="text-[11px] font-medium text-zinc-500 uppercase">{t('types.docCount')}</div>
           <div className="text-xl font-bold text-zinc-900 dark:text-white mt-1 font-mono">{stats.total_docs}</div>
         </div>
       </div>
 
       {/* Table Container */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-xs">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
@@ -245,7 +243,7 @@ export const TypesPage: React.FC = () => {
                     {/* Builtin / Custom */}
                     <td className="p-4">
                       {t.builtin ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-100 dark:bg-white/[0.05] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08]">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-100 dark:bg-white/[0.05] text-muted border border-zinc-200 dark:border-white/[0.08]">
                           Built-in
                         </span>
                       ) : (
@@ -340,7 +338,7 @@ export const TypesPage: React.FC = () => {
         onClose={onClose}
         placement="center"
         classNames={{
-          base: 'bg-white dark:bg-[#0d0d11] border border-zinc-200 dark:border-white/[0.1] rounded-2xl text-zinc-900 dark:text-zinc-100 shadow-xl',
+          base: 'bg-card border border-zinc-200 dark:border-white/[0.1] rounded-2xl text-ink shadow-xl',
           header: 'border-b border-zinc-200 dark:border-white/[0.08]',
           footer: 'border-t border-zinc-200 dark:border-white/[0.08]',
         }}
@@ -352,7 +350,7 @@ export const TypesPage: React.FC = () => {
           </ModalHeader>
           <ModalBody className="space-y-3 py-4 text-xs">
             <div className="space-y-1">
-              <label className="text-zinc-600 dark:text-zinc-400 font-medium">{t('types.typeName')}</label>
+              <label className="text-muted font-medium">{t('types.typeName')}</label>
               <Input
                 size="sm"
                 variant="bordered"
@@ -367,7 +365,7 @@ export const TypesPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-zinc-600 dark:text-zinc-400 font-medium">{t('types.typeLabel')}</label>
+              <label className="text-muted font-medium">{t('types.typeLabel')}</label>
               <Input
                 size="sm"
                 variant="bordered"
@@ -381,7 +379,7 @@ export const TypesPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-zinc-600 dark:text-zinc-400 font-medium">{t('types.typeDesc')}</label>
+              <label className="text-muted font-medium">{t('types.typeDesc')}</label>
               <Input
                 size="sm"
                 variant="bordered"
@@ -395,7 +393,7 @@ export const TypesPage: React.FC = () => {
             </div>
 
             <div className="space-y-1">
-              <label className="text-zinc-600 dark:text-zinc-400 font-medium">{t('types.typeColor')}</label>
+              <label className="text-muted font-medium">{t('types.typeColor')}</label>
               <div className="flex items-center gap-3">
                 <input
                   type="color"

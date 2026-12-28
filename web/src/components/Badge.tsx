@@ -69,7 +69,7 @@ export const TagBadge: React.FC<{ tag: string; onClick?: () => void; size?: 'sm'
   return (
     <span
       onClick={onClick}
-      className={`inline-flex items-center gap-1 rounded-full font-mono bg-zinc-100 dark:bg-white/[0.04] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 transition-all ${
+      className={`inline-flex items-center gap-1 rounded-full font-mono bg-zinc-100 dark:bg-white/[0.04] text-muted border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 transition-all ${
         onClick ? 'cursor-pointer hover:text-black dark:hover:text-white' : ''
       } ${sizeClass}`}
     >

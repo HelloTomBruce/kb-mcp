@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +7,6 @@ import {
   Input,
   Button,
   Checkbox,
-  Spinner,
   Select,
   SelectItem,
 } from '@heroui/react';
@@ -88,7 +88,7 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {/* Search Input & Controls (Grok Style Prompt Box) */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-4">
+      <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-4">
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <Input
             isClearable
@@ -102,7 +102,7 @@ export const SearchPage: React.FC = () => {
             className="flex-1"
             classNames={{
               inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-11 text-xs shadow-2xs',
-              input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+              input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
             }}
           />
           <Button
@@ -168,7 +168,7 @@ export const SearchPage: React.FC = () => {
               size="sm"
               isSelected={expandGraph}
               onValueChange={setExpandGraph}
-              classNames={{ label: 'text-xs text-zinc-600 dark:text-zinc-400' }}
+              classNames={{ label: 'text-xs text-muted' }}
             >
               {t('search.expandGraph')}
             </Checkbox>
@@ -178,11 +178,9 @@ export const SearchPage: React.FC = () => {
 
       {/* Results Feed */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <Spinner size="lg" label={t('common.loading')} />
-        </div>
+<PageSkeleton label={t('common.loading')} />
       ) : isSearchActive ? (
-        <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs overflow-hidden divide-y divide-zinc-100 dark:divide-white/[0.06]">
+        <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs overflow-hidden divide-y divide-zinc-100 dark:divide-white/[0.06]">
           <div className="px-5 py-3 bg-zinc-50 dark:bg-white/[0.02] text-xs font-medium text-zinc-500 flex items-center justify-between">
             <span>{t('search.title')} ({hits.length})</span>
             <span className="font-mono text-[11px] text-zinc-500">{t('search.scoring')}: {mode}</span>
@@ -199,7 +197,7 @@ export const SearchPage: React.FC = () => {
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <TypeBadge type={hit.doc.type} />
-                      <h3 className="font-semibold text-base text-zinc-900 dark:text-zinc-100 hover:text-black dark:hover:text-white transition-colors">
+                      <h3 className="font-semibold text-base text-ink hover:text-black dark:hover:text-white transition-colors">
                         {hit.doc.title}
                       </h3>
                       {hit.score !== undefined && (
@@ -224,7 +222,7 @@ export const SearchPage: React.FC = () => {
                         dangerouslySetInnerHTML={{ __html: hit.snippet }}
                       />
                     ) : hit.doc.body ? (
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed font-sans">
+                      <p className="text-xs text-muted line-clamp-2 leading-relaxed font-sans">
                         {hit.doc.body}
                       </p>
                     ) : null}
@@ -254,7 +252,7 @@ export const SearchPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="p-16 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs text-center space-y-2">
+        <div className="p-16 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs text-center space-y-2">
           <Sparkles className="w-8 h-8 text-zinc-400 dark:text-zinc-600 mx-auto" />
           <h3 className="font-semibold text-sm text-zinc-800 dark:text-zinc-300">{t('search.startSearching')}</h3>
           <p className="text-xs text-zinc-500 max-w-sm mx-auto">

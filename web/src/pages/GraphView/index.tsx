@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +9,6 @@ import {
   Select,
   SelectItem,
   Button,
-  Spinner,
 } from '@heroui/react';
 import {
   Network,
@@ -187,9 +187,7 @@ export const GraphViewPage: React.FC = () => {
 
   if (isGraphLoading || isTypesLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('graph.rendering')} />
-      </div>
+<PageSkeleton label={t('graph.rendering')} />
     );
   }
 
@@ -222,7 +220,7 @@ export const GraphViewPage: React.FC = () => {
             className="w-48 font-mono text-xs"
             classNames={{
               inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-8 text-xs shadow-2xs',
-              input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+              input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
             }}
           />
 
@@ -298,7 +296,7 @@ export const GraphViewPage: React.FC = () => {
                 <h3 className="font-bold text-sm text-zinc-900 dark:text-white pt-1 truncate">
                   {selectedNode.title || selectedNode.id}
                 </h3>
-                <div className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 truncate">
+                <div className="text-[11px] font-mono text-faint truncate">
                   {selectedNode.id}
                 </div>
               </div>
@@ -306,7 +304,7 @@ export const GraphViewPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedNode(null)}
-                className="text-zinc-400 hover:text-zinc-900 dark:text-zinc-500 dark:hover:text-white p-1 rounded-full"
+                className="text-zinc-400 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white p-1 rounded-full"
               >
                 <X className="w-4 h-4" />
               </button>

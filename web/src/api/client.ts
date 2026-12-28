@@ -58,18 +58,25 @@ export const api = {
     type?: string;
     tag?: string;
     include_deleted?: boolean;
-  }): Promise<{ items: DocumentItem[]; count: number }> {
+    limit?: number;
+    offset?: number;
+  }): Promise<{ items: DocumentItem[]; count: number; countCapped?: boolean; limit?: number; offset?: number }> {
     const query = new URLSearchParams();
     if (params?.q) query.set('q', params.q);
     if (params?.type) query.set('type', params.type);
     if (params?.tag) query.set('tag', params.tag);
     if (params?.include_deleted) query.set('include_deleted', 'true');
+    if (params?.limit != null) query.set('limit', String(params.limit));
+    if (params?.offset != null) query.set('offset', String(params.offset));
 
     const res = await fetch(`${BASE_URL}/docs?${query.toString()}`);
     const data = await handleResponse<any>(res);
     return {
       items: data.items || data.docs || [],
       count: data.count ?? (data.items?.length || 0),
+      countCapped: data.count_capped,
+      limit: data.limit,
+      offset: data.offset,
     };
   },
 
@@ -206,12 +213,18 @@ export const api = {
   },
 
   // ── Links & Graph ───────────────────────────────────────────────
-  async getLinks(): Promise<{ items: LinkItem[]; count: number }> {
-    const res = await fetch(`${BASE_URL}/links`);
+  async getLinks(params?: { limit?: number; offset?: number; doc_id?: string }): Promise<{ items: LinkItem[]; count: number; total?: number }> {
+    const query = new URLSearchParams();
+    if (params?.limit != null) query.set('limit', String(params.limit));
+    if (params?.offset != null) query.set('offset', String(params.offset));
+    if (params?.doc_id) query.set('doc_id', params.doc_id);
+    const qs = query.toString();
+    const res = await fetch(`${BASE_URL}/links${qs ? `?${qs}` : ''}`);
     const data = await handleResponse<any>(res);
     return {
       items: data.items || data.links || [],
       count: data.count ?? (data.items?.length || 0),
+      total: data.total,
     };
   },
 

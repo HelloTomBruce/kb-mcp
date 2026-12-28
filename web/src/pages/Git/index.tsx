@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -153,9 +154,7 @@ export const GitPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('git.checkingStatus')} />
-      </div>
+<PageSkeleton label={t('git.checkingStatus')} />
     );
   }
 
@@ -199,7 +198,7 @@ export const GitPage: React.FC = () => {
       </div>
 
       {!isGit ? (
-        <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-4">
+        <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-4">
           <div className="flex items-center gap-3 text-zinc-800 dark:text-zinc-200 font-semibold text-sm">
             <FolderGit2 className="w-5 h-5 text-zinc-500 dark:text-zinc-400" />
             <span>{t('git.notInitTitle')}</span>
@@ -233,7 +232,7 @@ export const GitPage: React.FC = () => {
         <>
           {/* Status Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
+            <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('git.activeBranch')}</div>
                 <div className="text-base font-bold text-zinc-900 dark:text-white mt-1 font-mono flex items-center gap-1.5">
@@ -254,17 +253,17 @@ export const GitPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
+            <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('git.syncDir')}</div>
                 <div className="text-xs font-mono text-zinc-700 dark:text-zinc-300 mt-1 truncate max-w-[240px]" title={gitStatus?.sync_dir || gitStatus?.git_dir}>
                   {gitStatus?.sync_dir || gitStatus?.git_dir || '—'}
                 </div>
               </div>
-              <FolderGit2 className="w-5 h-5 text-zinc-400 dark:text-zinc-500" />
+              <FolderGit2 className="w-5 h-5 text-faint" />
             </div>
 
-            <div className="sm:col-span-2 p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div className="sm:col-span-2 p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-4">
                 <div>
                   <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{t('git.remoteTracking')}</div>
@@ -339,7 +338,7 @@ export const GitPage: React.FC = () => {
           </div>
 
           {/* Detailed Changes Inspector & Diff Viewer */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
@@ -648,7 +647,7 @@ export const GitPage: React.FC = () => {
                 className="flex-1"
                 classNames={{
                   inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-10 text-xs shadow-2xs',
-                  input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+                  input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
                 }}
               />
               <Button
@@ -664,7 +663,7 @@ export const GitPage: React.FC = () => {
           </div>
 
           {/* Commit History */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
             <h3 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
               <GitCommit className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
               {t('git.recentCommits')}
@@ -678,11 +677,11 @@ export const GitPage: React.FC = () => {
                       <div className="font-sans font-semibold text-zinc-800 dark:text-zinc-200 text-sm">
                         {c.message}
                       </div>
-                      <div className="text-[11px] text-zinc-400 dark:text-zinc-500 font-sans">
+                      <div className="text-[11px] text-faint font-sans">
                         {t('git.byAuthor', { author: c.author, date: c.date })}
                       </div>
                     </div>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/[0.04] text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-white/[0.08] font-bold shrink-0">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/[0.04] text-muted border border-zinc-200 dark:border-white/[0.08] font-bold shrink-0">
                       {c.hash.slice(0, 7)}
                     </span>
                   </div>

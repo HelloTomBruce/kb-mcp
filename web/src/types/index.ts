@@ -2,7 +2,10 @@ export interface DocumentItem {
   id: string;
   type: string;
   title: string;
-  body: string;
+  /** Full body: only present on detail/search payloads. List endpoints
+   * return body_preview instead (payload size guard for large vaults). */
+  body?: string;
+  body_preview?: string;
   tags: string[];
   aliases?: string[];
   source?: string;
@@ -17,6 +20,8 @@ export interface LinkItem {
   to_id: string;
   rel: string;
   created_at: string;
+  from_title?: string | null;
+  to_title?: string | null;
 }
 
 export interface SearchHit {

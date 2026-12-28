@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
@@ -5,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Button,
   Input,
-  Spinner,
   Select,
   SelectItem,
 } from '@heroui/react';
@@ -43,30 +43,22 @@ export const LinksPage: React.FC = () => {
   const [filterRel, setFilterRel] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
+  const LINK_PAGE_SIZE = 20;
+  const [page, setPage] = useState(0);
+
   // Form states
   const [fromId, setFromId] = useState('');
   const [toId, setToId] = useState('');
   const [rel, setRel] = useState('relates-to');
 
   const { data, isLoading } = useQuery({
-    queryKey: ['links'],
-    queryFn: () => api.getLinks(),
+    queryKey: ['links', page],
+    queryFn: () => api.getLinks({ limit: LINK_PAGE_SIZE, offset: page * LINK_PAGE_SIZE }),
+    placeholderData: (prev) => prev,
   });
 
-  const { data: docsData } = useQuery({
-    queryKey: ['docs-all-titles'],
-    queryFn: () => api.getDocs(),
-  });
-
-  const docTitles = React.useMemo(() => {
-    const map = new Map<string, string>();
-    for (const doc of docsData?.items || []) {
-      if (doc.id && doc.title) {
-        map.set(doc.id, doc.title);
-      }
-    }
-    return map;
-  }, [docsData]);
+  // Titles come embedded in each link item (from_title / to_title) since the
+  // backend API change — no second full-documents fetch needed here.
 
   const createMutation = useMutation({
     mutationFn: () => api.createLink({ from_id: fromId.trim(), to_id: toId.trim(), rel }),
@@ -91,16 +83,14 @@ export const LinksPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('common.loading')} />
-      </div>
+<PageSkeleton label={t('common.loading')} />
     );
   }
 
   const allLinks = data?.items || [];
   const filteredLinks = allLinks.filter((l) => {
-    const fromTitle = docTitles.get(l.from_id) || '';
-    const toTitle = docTitles.get(l.to_id) || '';
+    const fromTitle = l.from_title || '';
+    const toTitle = l.to_title || '';
     const filterLower = filterDocId.toLowerCase();
     const matchDoc =
       !filterDocId ||
@@ -139,7 +129,7 @@ export const LinksPage: React.FC = () => {
       </div>
 
       {/* Filter and Create Section */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-3">
+      <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <Input
             size="sm"
@@ -153,7 +143,7 @@ export const LinksPage: React.FC = () => {
             className="flex-1 font-mono text-xs"
             classNames={{
               inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-9 text-xs shadow-2xs',
-              input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+              input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
             }}
           />
 
@@ -206,7 +196,7 @@ export const LinksPage: React.FC = () => {
                 classNames={{
                   inputWrapper: 'bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-2xs',
                   label: 'text-[10px] text-zinc-500',
-                  input: 'text-zinc-900 dark:text-zinc-100',
+                  input: 'text-ink',
                 }}
               />
 
@@ -253,7 +243,7 @@ export const LinksPage: React.FC = () => {
                 classNames={{
                   inputWrapper: 'bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] rounded-xl shadow-2xs',
                   label: 'text-[10px] text-zinc-500',
-                  input: 'text-zinc-900 dark:text-zinc-100',
+                  input: 'text-ink',
                 }}
               />
             </div>
@@ -282,9 +272,9 @@ export const LinksPage: React.FC = () => {
       </div>
 
       {/* Table Container */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs overflow-hidden">
         <div className="px-5 py-3 bg-zinc-50 dark:bg-white/[0.02] text-xs font-medium text-zinc-500 flex items-center justify-between">
-          <span>{t('links.edgesCount', { count: filteredLinks.length })}</span>
+          <span>{t('links.edgesCount', { count: data?.total ?? filteredLinks.length })}</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -300,8 +290,8 @@ export const LinksPage: React.FC = () => {
             <tbody className="divide-y divide-zinc-100 dark:divide-white/[0.04]">
               {filteredLinks.length > 0 ? (
                 filteredLinks.map((link, idx) => {
-                  const fromTitle = docTitles.get(link.from_id);
-                  const toTitle = docTitles.get(link.to_id);
+                  const fromTitle = link.from_title;
+                  const toTitle = link.to_title;
                   const relInfo = RELATION_LABELS[link.rel];
                   const relLabel = relInfo?.label || link.rel;
                   return (
@@ -312,12 +302,12 @@ export const LinksPage: React.FC = () => {
                           to={`/docs/${encodeURIComponent(link.from_id)}`}
                           className="group block space-y-0.5"
                         >
-                          <div className="font-sans font-semibold text-zinc-900 dark:text-zinc-100 hover:text-black dark:hover:text-white flex items-center gap-1.5 transition-colors">
+                          <div className="font-sans font-semibold text-ink hover:text-black dark:hover:text-white flex items-center gap-1.5 transition-colors">
                             <span className="truncate max-w-sm">{fromTitle || link.from_id}</span>
                             <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 shrink-0" />
                           </div>
                           {fromTitle && (
-                            <div className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 truncate max-w-sm">
+                            <div className="text-[11px] font-mono text-faint truncate max-w-sm">
                               {link.from_id}
                             </div>
                           )}
@@ -330,7 +320,7 @@ export const LinksPage: React.FC = () => {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-sans font-medium bg-zinc-100 dark:bg-white/[0.04] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-white/[0.08]"
                           title={relInfo?.desc || link.rel}
                         >
-                          <ArrowRight className="w-3 h-3 text-zinc-400 dark:text-zinc-500 shrink-0" />
+                          <ArrowRight className="w-3 h-3 text-faint shrink-0" />
                           <span>{relLabel}</span>
                         </span>
                       </td>
@@ -341,12 +331,12 @@ export const LinksPage: React.FC = () => {
                           to={`/docs/${encodeURIComponent(link.to_id)}`}
                           className="group block space-y-0.5"
                         >
-                          <div className="font-sans font-semibold text-zinc-900 dark:text-zinc-100 hover:text-black dark:hover:text-white flex items-center gap-1.5 transition-colors">
+                          <div className="font-sans font-semibold text-ink hover:text-black dark:hover:text-white flex items-center gap-1.5 transition-colors">
                             <span className="truncate max-w-sm">{toTitle || link.to_id}</span>
                             <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 shrink-0" />
                           </div>
                           {toTitle && (
-                            <div className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 truncate max-w-sm">
+                            <div className="text-[11px] font-mono text-faint truncate max-w-sm">
                               {link.to_id}
                             </div>
                           )}
@@ -380,6 +370,36 @@ export const LinksPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {(data?.total ?? 0) > LINK_PAGE_SIZE && (
+          <div className="px-5 py-3 flex items-center justify-between border-t border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-white/[0.02]">
+            <span className="text-xs text-zinc-500">
+              {page * LINK_PAGE_SIZE + 1}
+              {'-'}
+              {Math.min((page + 1) * LINK_PAGE_SIZE, data?.total ?? 0)}
+              {' / '}
+              {data?.total ?? 0}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="flat"
+                isDisabled={page === 0}
+                onPress={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                {t('common.prev')}
+              </Button>
+              <Button
+                size="sm"
+                variant="flat"
+                isDisabled={(page + 1) * LINK_PAGE_SIZE >= (data?.total ?? 0)}
+                onPress={() => setPage((p) => p + 1)}
+              >
+                {t('common.next')}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

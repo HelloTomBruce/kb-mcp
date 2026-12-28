@@ -28,7 +28,9 @@
     "deleted": "Deleted",
     "added": "Added",
     "never": "Never",
-    "switch": "Switch"
+    "switch": "Switch",
+    "prev": "Prev",
+    "next": "Next"
   },
   "typeNames": {
     "project": "Project/Planning",

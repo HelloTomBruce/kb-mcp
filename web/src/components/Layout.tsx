@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Select, SelectItem, Button } from '@heroui/react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
@@ -35,17 +36,23 @@ export const Layout: React.FC = () => {
   const [vaultList, setVaultList] = useState<string[]>([]);
   const navigate = useNavigate();
   const location = useLocation();
+  const reduceMotion = useReducedMotion();
+  const mainRef = React.useRef<HTMLElement>(null);
+
+  // Explicit scroll-to-top on route change (the keyed remount below resets
+  // content; this keeps the behavior intentional and covers hash-only jumps).
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [location.pathname]);
 
   useEffect(() => {
     if (isDark) {
       document.documentElement.classList.add('dark');
       document.documentElement.classList.remove('light');
-      document.documentElement.setAttribute('data-theme', 'dark');
       localStorage.setItem('kb_theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
       document.documentElement.classList.add('light');
-      document.documentElement.setAttribute('data-theme', 'light');
       localStorage.setItem('kb_theme', 'light');
     }
   }, [isDark]);
@@ -99,7 +106,7 @@ export const Layout: React.FC = () => {
   ];
 
   return (
-    <div className="flex h-screen bg-[#fcfcfd] dark:bg-black text-zinc-900 dark:text-zinc-100 overflow-hidden font-sans selection:bg-zinc-200 dark:selection:bg-zinc-800 selection:text-black dark:selection:text-white">
+    <div className="flex h-screen bg-[#fcfcfd] dark:bg-[#09090b] text-ink overflow-hidden font-sans selection:bg-zinc-200 dark:selection:bg-zinc-800 selection:text-black dark:selection:text-white">
       {/* Sleek Sidebar */}
       <aside className="w-64 flex flex-col bg-white dark:bg-[#050507] border-r border-zinc-200 dark:border-white/[0.07] shrink-0">
         {/* Logo / Header */}
@@ -109,11 +116,8 @@ export const Layout: React.FC = () => {
               ◈
             </div>
             <div>
-              <div className="font-bold text-zinc-900 dark:text-white text-sm tracking-tight flex items-center gap-1.5">
+              <div className="font-bold text-zinc-900 dark:text-white text-sm tracking-tight">
                 <span>kb-mcp</span>
-                <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded-full bg-zinc-100 dark:bg-white/10 text-zinc-600 dark:text-zinc-300">
-                  grok
-                </span>
               </div>
             </div>
           </div>
@@ -147,7 +151,7 @@ export const Layout: React.FC = () => {
 
         {/* Vault Switcher */}
         <div className="px-3.5 py-3 border-b border-zinc-200 dark:border-white/[0.07] bg-zinc-50/50 dark:bg-white/[0.01]">
-          <div className="text-[10px] font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider mb-1 px-1">
+          <div className="text-[10px] font-semibold text-faint uppercase tracking-wider mb-1 px-1">
             {t('nav.switchVault')}
           </div>
           <Select
@@ -181,15 +185,28 @@ export const Layout: React.FC = () => {
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                className={`relative flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                   isActive
-                    ? 'bg-zinc-100 dark:bg-white/[0.08] text-zinc-900 dark:text-white font-semibold border border-zinc-200 dark:border-white/[0.1] shadow-2xs'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/60 dark:hover:bg-white/[0.04] hover:text-zinc-900 dark:hover:text-zinc-100'
+                    ? 'text-ink font-semibold'
+                    : 'text-muted hover:text-zinc-900 dark:hover:text-zinc-100'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-zinc-900 dark:text-white' : 'text-zinc-400 dark:text-zinc-500'}`} />
-                <span>{item.label}</span>
-                {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-zinc-900 dark:bg-white" />}
+                {isActive &&
+                  (reduceMotion ? (
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 rounded-xl bg-zinc-100 dark:bg-white/[0.08] border border-zinc-200 dark:border-white/[0.1] shadow-2xs"
+                    />
+                  ) : (
+                    <motion.span
+                      aria-hidden
+                      layoutId="kb-nav-active"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-zinc-100 dark:bg-white/[0.08] border border-zinc-200 dark:border-white/[0.1] shadow-2xs"
+                    />
+                  ))}
+                <Icon className={`relative z-10 w-4 h-4 ${isActive ? 'text-zinc-900 dark:text-white' : 'text-faint'}`} />
+                <span className="relative z-10">{item.label}</span>
               </NavLink>
             );
           })}
@@ -205,20 +222,15 @@ export const Layout: React.FC = () => {
           >
             {t('nav.newDoc')}
           </Button>
-
-          <div className="flex items-center justify-between px-2 pt-1 text-[11px] text-zinc-400 dark:text-zinc-500 font-mono">
-            <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Connected
-            </span>
-            <span>v1.0</span>
-          </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 bg-[#fcfcfd] dark:bg-black overflow-y-auto">
-        <div className="p-6 md:p-8 max-w-7xl w-full mx-auto">
+      <main
+        ref={mainRef}
+        className="flex-1 flex flex-col min-w-0 bg-[#fcfcfd] dark:bg-[#09090b] overflow-y-auto"
+      >
+        <div key={location.pathname} className="kb-page-enter p-6 md:p-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </div>
       </main>

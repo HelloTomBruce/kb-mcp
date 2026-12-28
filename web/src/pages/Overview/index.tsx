@@ -1,10 +1,10 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  Spinner,
 } from '@heroui/react';
 import {
   FileText,
@@ -43,9 +43,7 @@ export const OverviewPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner size="lg" label={t('common.loading')} />
-      </div>
+<PageSkeleton label={t('common.loading')} />
     );
   }
 
@@ -90,7 +88,7 @@ export const OverviewPage: React.FC = () => {
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Docs */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
           <div>
             <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
               {t('overview.totalDocs')}
@@ -105,7 +103,7 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* Total Links */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
           <div>
             <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
               {t('overview.activeRelations')}
@@ -120,7 +118,7 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* Semantic Embeddings */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
           <div>
             <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
               {t('overview.vectorEmbeddings')}
@@ -144,7 +142,7 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* Health / Doctor */}
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.15] shadow-xs transition-all flex items-center justify-between">
           <div>
             <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">
               {t('health.doctorStatus')}
@@ -190,7 +188,7 @@ export const OverviewPage: React.FC = () => {
             </Button>
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] divide-y divide-zinc-100 dark:divide-white/[0.06] overflow-hidden shadow-xs">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] divide-y divide-zinc-100 dark:divide-white/[0.06] overflow-hidden shadow-xs">
             {data?.recent_docs && data.recent_docs.length > 0 ? (
               data.recent_docs.map((doc) => (
                 <div
@@ -205,7 +203,7 @@ export const OverviewPage: React.FC = () => {
                         {doc.title}
                       </span>
                     </div>
-                    <div className="text-xs text-zinc-400 dark:text-zinc-500 font-mono truncate">
+                    <div className="text-xs text-faint font-mono truncate">
                       {doc.id}
                     </div>
                     {doc.tags && doc.tags.length > 0 && (
@@ -216,7 +214,7 @@ export const OverviewPage: React.FC = () => {
                       </div>
                     )}
                   </div>
-                  <div className="text-xs text-zinc-400 dark:text-zinc-500 font-mono whitespace-nowrap shrink-0">
+                  <div className="text-xs text-faint font-mono whitespace-nowrap shrink-0">
                     {doc.updated_at ? doc.updated_at.split('T')[0] : ''}
                   </div>
                 </div>
@@ -232,7 +230,7 @@ export const OverviewPage: React.FC = () => {
         {/* Right Sidebar: Types & Tags */}
         <div className="space-y-6">
           {/* Document Types */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3 shadow-xs">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3 shadow-xs">
             <div className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
               {t('overview.typeDistribution')}
@@ -258,7 +256,7 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* Popular Tags */}
-          <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3 shadow-xs">
+          <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] p-5 space-y-3 shadow-xs">
             <div className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
               <TagIcon className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
               {t('overview.popularTags')}
@@ -270,7 +268,7 @@ export const OverviewPage: React.FC = () => {
                     key={tc.tag}
                     type="button"
                     onClick={() => navigate(`/docs?tag=${tc.tag}`)}
-                    className="px-2.5 py-1 rounded-full text-xs font-mono bg-zinc-100 hover:bg-zinc-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-zinc-200 border border-zinc-200 dark:border-white/[0.08] transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-full text-xs font-mono bg-zinc-100 hover:bg-zinc-200 dark:bg-white/[0.03] dark:hover:bg-white/[0.08] text-muted hover:text-black dark:hover:text-zinc-200 border border-zinc-200 dark:border-white/[0.08] transition-all cursor-pointer"
                   >
                     #{tc.tag} <span className="text-zinc-400 dark:text-zinc-600">({tc.count})</span>
                   </button>

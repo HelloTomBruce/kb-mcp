@@ -11,18 +11,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        grok: {
-          bg: '#000000',
-          sidebar: '#08080a',
-          surface: '#0d0d10',
-          card: '#121216',
-          cardHover: '#18181f',
-          border: 'rgba(255, 255, 255, 0.08)',
-          borderHover: 'rgba(255, 255, 255, 0.16)',
-          text: '#f4f4f6',
-          muted: '#8e8e98',
-          subtle: '#52525c',
-        },
+        // Semantic tokens (flipped via CSS vars in src/index.css):
+        // bg-card / text-ink / text-muted / text-faint work in both modes.
+        card: 'rgb(var(--kb-card) / <alpha-value>)',
+        ink: 'rgb(var(--kb-ink) / <alpha-value>)',
+        muted: 'rgb(var(--kb-muted) / <alpha-value>)',
+        faint: 'rgb(var(--kb-faint) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', 'Geist', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
@@ -36,7 +30,8 @@ export default {
       themes: {
         dark: {
           colors: {
-            background: '#000000',
+            // Single unified near-black for the whole app (was pure #000000).
+            background: '#09090b',
             foreground: '#f4f4f6',
             content1: '#0e0e12',
             content2: '#141419',

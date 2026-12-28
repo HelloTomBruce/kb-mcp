@@ -59,7 +59,7 @@ export const ImportsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Import Box */}
-        <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-5">
+        <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-5">
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2">
               <Upload className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
@@ -71,12 +71,12 @@ export const ImportsPage: React.FC = () => {
           </div>
 
           <div className="border border-dashed border-zinc-300 dark:border-white/20 rounded-2xl p-6 text-center space-y-3 hover:border-zinc-400 dark:hover:border-white/40 transition-colors bg-zinc-50/50 dark:bg-white/[0.01]">
-            <FileArchive className="w-8 h-8 text-zinc-400 dark:text-zinc-500 mx-auto" />
+            <FileArchive className="w-8 h-8 text-faint mx-auto" />
             <div className="text-xs text-zinc-600 dark:text-zinc-300">
               {selectedFile ? (
                 <span className="font-semibold text-zinc-900 dark:text-white font-mono">{selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)</span>
               ) : (
-                <span className="text-zinc-400 dark:text-zinc-500">{t('imports.dropPlaceholder')}</span>
+                <span className="text-faint">{t('imports.dropPlaceholder')}</span>
               )}
             </div>
             <input
@@ -101,7 +101,7 @@ export const ImportsPage: React.FC = () => {
               size="sm"
               isSelected={dryRun}
               onValueChange={setDryRun}
-              classNames={{ label: 'text-xs text-zinc-600 dark:text-zinc-400' }}
+              classNames={{ label: 'text-xs text-muted' }}
             >
               {t('imports.dryRun')}
             </Checkbox>
@@ -119,7 +119,7 @@ export const ImportsPage: React.FC = () => {
         </div>
 
         {/* Export Box */}
-        <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 flex flex-col justify-between space-y-5">
+        <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div>
               <h2 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2">
@@ -150,7 +150,7 @@ export const ImportsPage: React.FC = () => {
 
       {/* Import Report Panel */}
       {importReport && (
-        <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-4">
+        <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />

@@ -6,15 +6,15 @@ interface DiffViewerProps {
 
 export const DiffViewer: React.FC<DiffViewerProps> = ({ diffText }) => {
   if (!diffText || !diffText.trim()) {
-    return <div className="text-sm text-slate-500 italic p-4">No differences found.</div>;
+    return <div className="text-sm text-zinc-500 italic p-4">No differences found.</div>;
   }
 
   const lines = diffText.split('\n');
 
   return (
-    <div className="font-mono text-xs rounded-lg overflow-x-auto border border-slate-200 dark:border-slate-800 bg-slate-900 text-slate-100 p-4">
+    <div className="font-mono text-xs rounded-lg overflow-x-auto border border-zinc-200 dark:border-zinc-800 bg-zinc-900 text-zinc-100 p-4">
       {lines.map((line, idx) => {
-        let lineClass = 'text-slate-400';
+        let lineClass = 'text-zinc-400';
         let bgClass = '';
         if (line.startsWith('+') && !line.startsWith('+++')) {
           lineClass = 'text-emerald-400';

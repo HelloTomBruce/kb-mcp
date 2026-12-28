@@ -1,3 +1,4 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React, { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -246,9 +247,7 @@ export const SettingsPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('settings.loadingSettings')} />
-      </div>
+<PageSkeleton label={t('settings.loadingSettings')} />
     );
   }
 
@@ -274,7 +273,7 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Vault Management */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-6">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2">
@@ -334,7 +333,7 @@ export const SettingsPage: React.FC = () => {
                     {t('settings.failCount')}: <strong>{reindexProgress.failed}</strong>
                   </span>
                 )}
-                <span className="font-bold text-zinc-900 dark:text-zinc-100">{percent}%</span>
+                <span className="font-bold text-ink">{percent}%</span>
               </div>
             </div>
 
@@ -416,7 +415,7 @@ export const SettingsPage: React.FC = () => {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 font-mono truncate">
+                  <span className="font-semibold text-sm text-ink font-mono truncate">
                     {v}
                   </span>
                   {isActive ? (
@@ -446,7 +445,7 @@ export const SettingsPage: React.FC = () => {
             className="flex-1 font-mono text-xs"
             classNames={{
               inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-10 text-xs shadow-2xs',
-              input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+              input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
             }}
           />
           <Button
@@ -461,7 +460,7 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {/* Global Configuration File (config.yaml) */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-4">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-zinc-900 dark:text-white flex items-center gap-2">

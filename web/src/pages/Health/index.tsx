@@ -1,9 +1,9 @@
+import { PageSkeleton } from "../../components/Skeleton";
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   Button,
-  Spinner,
 } from '@heroui/react';
 import {
   Activity,
@@ -42,9 +42,7 @@ export const HealthPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24">
-        <Spinner size="lg" label={t('health.runningChecks')} />
-      </div>
+<PageSkeleton label={t('health.runningChecks')} />
     );
   }
 
@@ -74,7 +72,7 @@ export const HealthPage: React.FC = () => {
 
       {/* Database & Schema Status */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-2">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-2">
           <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
             <Database className="w-3.5 h-3.5" /> {t('health.dbPath')}
           </div>
@@ -83,7 +81,7 @@ export const HealthPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-2">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-2">
           <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
             <FileCode className="w-3.5 h-3.5" /> {t('health.schemaVersion')}
           </div>
@@ -92,7 +90,7 @@ export const HealthPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-2">
+        <div className="p-5 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-2">
           <div className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" /> {t('health.doctorStatus')}
           </div>
@@ -111,7 +109,7 @@ export const HealthPage: React.FC = () => {
       </div>
 
       {/* Doctor Checks List */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
         <h2 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
           {t('health.integrityChecks')}
@@ -147,7 +145,7 @@ export const HealthPage: React.FC = () => {
       </div>
 
       {/* Audit Log */}
-      <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
+      <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs p-5 space-y-4">
         <h2 className="font-semibold text-sm text-zinc-900 dark:text-white flex items-center gap-2">
           <Clock className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
           {t('health.auditLog')}

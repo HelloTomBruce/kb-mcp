@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { PageSkeleton } from "../../components/Skeleton";
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +7,6 @@ import {
   Input,
   Button,
   Checkbox,
-  Spinner,
   Select,
   SelectItem,
 } from '@heroui/react';
@@ -85,6 +85,14 @@ export const DocumentsPage: React.FC = () => {
 
   const isSearchActive = queryText.trim().length > 0;
 
+  const DOC_PAGE_SIZE = 20;
+  const [page, setPage] = useState(0);
+
+  // Reset to first page when filters change.
+  useEffect(() => {
+    setPage(0);
+  }, [activeType, activeTag, includeDeleted]);
+
   const {
     data: searchResults,
     isLoading: isSearchLoading,
@@ -105,14 +113,17 @@ export const DocumentsPage: React.FC = () => {
     data: listResults,
     isLoading: isListLoading,
   } = useQuery({
-    queryKey: ['docs', activeType, activeTag, includeDeleted],
+    queryKey: ['docs', activeType, activeTag, includeDeleted, page],
     queryFn: () =>
       api.getDocs({
         type: activeType || undefined,
         tag: activeTag || undefined,
         include_deleted: includeDeleted,
+        limit: DOC_PAGE_SIZE,
+        offset: page * DOC_PAGE_SIZE,
       }),
     enabled: !isSearchActive,
+    placeholderData: (prev) => prev,
   });
 
   const isLoading = isSearchActive ? isSearchLoading : isListLoading;
@@ -141,7 +152,7 @@ export const DocumentsPage: React.FC = () => {
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-4">
+      <div className="p-4 rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] shadow-xs space-y-4">
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           <Input
             isClearable
@@ -155,7 +166,7 @@ export const DocumentsPage: React.FC = () => {
             className="flex-1"
             classNames={{
               inputWrapper: 'bg-zinc-50 dark:bg-zinc-900/60 border-zinc-200 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/20 rounded-xl min-h-10 text-xs shadow-2xs',
-              input: 'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
+              input: 'text-ink placeholder:text-zinc-400 dark:placeholder:text-zinc-500',
             }}
           />
 
@@ -171,7 +182,7 @@ export const DocumentsPage: React.FC = () => {
                   className={`px-3 py-1.5 rounded-full text-xs font-medium capitalize transition-all flex items-center gap-1 ${
                     isActive
                       ? 'bg-white dark:bg-white text-black dark:text-black font-semibold shadow-xs'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-zinc-100'
+                      : 'text-muted hover:text-black dark:hover:text-zinc-100'
                   }`}
                 >
                   {mode === 'hybrid' && <Sparkles className="w-3 h-3" />}
@@ -227,7 +238,7 @@ export const DocumentsPage: React.FC = () => {
                 size="sm"
                 isSelected={expandGraph}
                 onValueChange={setExpandGraph}
-                classNames={{ label: 'text-xs text-zinc-600 dark:text-zinc-400' }}
+                classNames={{ label: 'text-xs text-muted' }}
               >
                 {t('search.expandGraph')}
               </Checkbox>
@@ -237,7 +248,7 @@ export const DocumentsPage: React.FC = () => {
               size="sm"
               isSelected={includeDeleted}
               onValueChange={setIncludeDeleted}
-              classNames={{ label: 'text-xs text-zinc-600 dark:text-zinc-400' }}
+              classNames={{ label: 'text-xs text-muted' }}
             >
               {t('documents.includeDeleted')}
             </Checkbox>
@@ -247,16 +258,14 @@ export const DocumentsPage: React.FC = () => {
 
       {/* Results List */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-24">
-          <Spinner size="lg" label={t('common.loading')} />
-        </div>
+<PageSkeleton label={t('common.loading')} />
       ) : (
-        <div className="rounded-2xl bg-white dark:bg-[#0d0d11]/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] overflow-hidden divide-y divide-zinc-100 dark:divide-white/[0.06] shadow-xs">
+        <div className="rounded-2xl bg-card/80 backdrop-blur-md border border-zinc-200 dark:border-white/[0.08] overflow-hidden divide-y divide-zinc-100 dark:divide-white/[0.06] shadow-xs">
           <div className="px-5 py-3 bg-zinc-50/50 dark:bg-white/[0.02] text-xs font-medium text-zinc-500 flex items-center justify-between">
             <span>
               {isSearchActive
-                ? `${t('search.score')}: ${searchResults?.items.length ?? 0}`
-                : `${t('overview.totalDocs')}: ${listResults?.items.length ?? 0}`}
+                ? `${t('search.score')}: ${searchResults?.count ?? searchResults?.items.length ?? 0}`
+                : `${t('overview.totalDocs')}: ${listResults?.count ?? 0}`}
             </span>
           </div>
 
@@ -289,6 +298,36 @@ export const DocumentsPage: React.FC = () => {
             ))
           ) : (
             <div className="p-12 text-center text-xs text-zinc-500">{t('documents.noDocs')}</div>
+          )}
+
+          {!isSearchActive && (listResults?.count ?? 0) > DOC_PAGE_SIZE && (
+            <div className="px-5 py-3 flex items-center justify-between border-t border-zinc-100 dark:border-white/[0.06] bg-zinc-50/50 dark:bg-white/[0.02]">
+              <span className="text-xs text-zinc-500">
+                {page * DOC_PAGE_SIZE + 1}
+                {'-'}
+                {Math.min((page + 1) * DOC_PAGE_SIZE, listResults?.count ?? 0)}
+                {' / '}
+                {listResults?.count ?? 0}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="flat"
+                  isDisabled={page === 0}
+                  onPress={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                  {t('common.prev')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="flat"
+                  isDisabled={(page + 1) * DOC_PAGE_SIZE >= (listResults?.count ?? 0)}
+                  onPress={() => setPage((p) => p + 1)}
+                >
+                  {t('common.next')}
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -337,7 +376,7 @@ const DocListItem: React.FC<DocListItemProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-zinc-400 dark:text-zinc-500 font-mono">
+          <div className="flex items-center gap-3 text-xs text-faint font-mono">
             <span className="bg-zinc-100 dark:bg-white/[0.04] border border-zinc-200 dark:border-white/[0.08] px-2 py-0.5 rounded-md flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300">
               {doc.id}
               <button
@@ -357,15 +396,15 @@ const DocListItem: React.FC<DocListItemProps> = ({
             )}
 
             {doc.source && (
-              <span className="text-zinc-400 dark:text-zinc-500 font-sans truncate max-w-xs">
+              <span className="text-faint font-sans truncate max-w-xs">
                 {t('documents.fromSource', { source: doc.source })}
               </span>
             )}
           </div>
 
-          {doc.body && (
+          {(doc.body_preview || doc.body) && (
             <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed font-sans">
-              {doc.body}
+              {doc.body_preview || doc.body}
             </p>
           )}
 
@@ -379,7 +418,7 @@ const DocListItem: React.FC<DocListItemProps> = ({
 
           {neighbors && neighbors.length > 0 && (
             <div className="mt-2 pt-2 border-t border-zinc-100 dark:border-white/[0.06] text-xs">
-              <span className="text-zinc-400 dark:text-zinc-500 font-medium">{t('documents.hopNeighbors')}: </span>
+              <span className="text-faint font-medium">{t('documents.hopNeighbors')}: </span>
               <div className="inline-flex gap-2 flex-wrap">
                 {neighbors.map((n, idx) => (
                   <span key={idx} className="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800">
@@ -391,7 +430,7 @@ const DocListItem: React.FC<DocListItemProps> = ({
           )}
         </div>
 
-        <div className="flex flex-col items-end gap-2 shrink-0 text-xs text-zinc-400 dark:text-zinc-500 font-mono">
+        <div className="flex flex-col items-end gap-2 shrink-0 text-xs text-faint font-mono">
           <span>{doc.created_at ? doc.created_at.split('T')[0] : ''}</span>
           <ChevronRight className="w-4 h-4 text-zinc-400 dark:text-zinc-600" />
         </div>

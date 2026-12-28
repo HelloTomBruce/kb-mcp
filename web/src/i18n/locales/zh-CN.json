@@ -28,7 +28,9 @@
     "deleted": "已删除",
     "added": "新增",
     "never": "从不",
-    "switch": "切换"
+    "switch": "切换",
+    "prev": "上一页",
+    "next": "下一页"
   },
   "typeNames": {
     "project": "项目/规划",
