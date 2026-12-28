@@ -39,7 +39,7 @@ from kb_mcp_lite.schema import (
     slugify,
 )
 
-__version__ = "0.9.5"
+__version__ = "0.10.0"
 
 __all__ = [
     "__version__",

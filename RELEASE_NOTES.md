@@ -1,3 +1,16 @@
+# kb-mcp v0.10.0 Release Notes
+
+## What's changed
+
+- **Admin Console: Server-Side Pagination for Docs and Links**:
+  - `/api/docs` and `/api/links` accept `limit`/`offset` and return semantic totals; list payloads serialise summaries (`body_preview` instead of the full body), cutting a 300-document listing from ~678 KB to ~63 KB. The silent 200-item cap is gone — `count` now reports the true total and every page is reachable.
+  - The web console paginates Documents and Links at 20 items per page, and the Links page drops its second full-documents fetch (titles are now embedded in each `/api/links` item as `from_title`/`to_title`; a `doc_id` filter param covers the DocDetail links tab).
+- **Store: Correct Pagination with Tag Filters**:
+  - Tag filtering moved from post-SQL in-memory slicing into SQL (`json_each` EXISTS), so tag-filtered pagination stays correct regardless of result size. `list()` and the new `count()` share one WHERE builder (`_document_filter_sql`), keeping totals and pages consistent for every filter combination (type / tags / deleted). Covered by new regression tests.
+- **Admin Console: Visual Overhaul**:
+  - Five coexisting theme declarations (dead shadcn-style CSS variables, an unused `data-theme` attribute, an unreferenced `grok` palette, a dead `.grok-card` class, slate classes on `<body>`) collapsed into one semantic token system (`bg-card` / `text-ink` / `text-muted` / `text-faint`) with a single near-black app background (#09090b). Secondary-text contrast now passes WCAG AA in dark mode.
+  - Loading spinners replaced by layout-matching skeletons; page transitions, a spring nav-active indicator and button press feedback are added, all gated behind `prefers-reduced-motion`. Documents/Links route changes scroll to top explicitly.
+
 # kb-mcp v0.9.5 Release Notes
 
 ## What's changed
