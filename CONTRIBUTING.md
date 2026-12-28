@@ -281,6 +281,5 @@ Releases are automated via GitHub Actions. The process:
 - Open an issue for bugs or feature requests.
 - Check the bundled help docs (`kb://help/architecture`, `kb://help/cli-reference`,
   or `src/kb_mcp_lite/help/*.md`) and `RELEASE_NOTES.md` for design context.
-- Product requirement docs (PRD) are maintained in DocMind, not in this repo.
 
 By participating, you agree to abide by the [Code of Conduct](./CODE_OF_CONDUCT.md).
