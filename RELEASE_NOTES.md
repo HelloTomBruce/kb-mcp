@@ -1,6 +1,37 @@
-# kb-mcp v0.10.0 Release Notes
+# kb-mcp v0.11.0 Release Notes
 
 ## What's changed
+
+- **MCP SDK 1.x/2.x Dual-Stack Support**:
+  - A new `mcp_compat.py` adapter is the single isolation point for the MCP SDK binding: `MCPServer` on 2.x, `FastMCP` on 1.x — the dependency range relaxes to `mcp>=1.0,<3`. Tools raise the major-appropriate `ToolError` so mapped error payloads (JSON-RPC codes) reach the model on **both** majors — 2.x silently flattens non-`ToolError` exception text, which would otherwise hide every error's details. `serverInfo.version` is a constructor param on 2.x (the 1.x private-attribute hack is gone). A guard test statically confines `import mcp` to `mcp_compat.py` only.
+  - Real-wire verification: a raw JSON-RPC over stdio scenario (`tests/scenario_stdio_wire.py`) validates handshake, tool listing, error-payload visibility and graceful EOF exit against both majors — 9/9 each.
+- **Doctor Hardening (CI-Ready Health Gate)**:
+  - `kb doctor` now prints every check with ✓/✗ detail lines and **exits with code 5 when any check fails** — usable directly as a CI/deploy gate (`kb doctor && deploy`).
+  - Two new checks: **write_lock_mode** (advisory vs strict, informational) and **sqlite_driver consistency** — a new `db_meta` table (migration 0010, applied automatically) records which sqlite3 library last ran doctor, because mixing stdlib sqlite3 and pysqlite3 against one WAL-mode database corrupts it. A mismatch fails the check and the truthful marker is never overwritten.
+- **Admin Console: Optional Bearer-Token Auth**:
+  - `/api/*` requires `Authorization: Bearer <token>` when a token is configured (`KB_ADMIN_TOKEN` env → config `[admin] token` → none = disabled, preserving the zero-config local experience with a loud startup warning). Constant-time comparison; SPA shell stays public so the console can prompt. The web console detects 401s, shows a bilingual token modal, and transparently retries. Optional `KB_ADMIN_TOKEN_GEN=1` generates a 0600-perm token file.
+- **mcp_server Monolith → Package**:
+  - The 2234-line `mcp_server.py` is now a package (`app/context/errors/instructions/templates/models` + domain-grouped `tools/`), with the old import path fully preserved via re-exports and a new `python -m kb_mcp_lite.mcp_server` entry point. The public tool surface (27 tools: names, descriptions, input schemas) is locked by a contract snapshot test — zero drift, verified by the full suite under both SDK majors.
+- **Watcher: Symlink Failure Fix + Visible Sync Errors**:
+  - `kb watch` on symlinked vault paths (macOS `/tmp` → `/private/tmp`) previously failed **every** file sync with a silent `ValueError` (path prefix mismatch between the walk and the base dir). `watch_dir` is now resolved; poll-loop sync errors are warned once per new error instead of being dropped, and `kb watch` finally configures a logging handler so library warnings reach the user at all.
+- **Swallowed Exceptions Surfaced**:
+  - 18 silent `except Exception: pass` sites across the service layer now log (warnings for data-level failures like broken frontmatter links, debug breadcrumbs for recoverable fallbacks). No document body content is ever logged.
+- **CI: 5-Leg Version Matrix**:
+  - GitHub Actions now tests Python 3.10/3.11/3.12 × MCP 1.30.0/2.4.1 (3.10×2.x excluded — the SDK requires ≥3.11). `mcp_compat` uses runtime imports so static analysis passes identically under both majors.
+
+## Known limitations (tracked in docs/backlog.md)
+
+- 2-char CJK queries (e.g. 「存储」) return no results in lexical/fuzzy/hybrid modes (FTS5 has no CJK segmentation; trigram needs ≥3 chars) — use ≥3-char queries or `--mode semantic` with the vector extra.
+- The store's main connection is shared across threads without an application-level mutex (single statements are atomic; multi-statement transactions can interleave under concurrent tool calls). Hardening tracked.
+- Concurrent 401s during the admin token-modal window can retry with a stale token; steady state is unaffected.
+
+## Upgrade notes
+
+- Migration 0010 (`db_meta`) applies automatically on first run — no action needed.
+- `kb doctor` exit code changes from always-0 to 5-on-failure; scripts that gate on it will now correctly block.
+- Admin API behaviour is unchanged unless you configure a token.
+
+## What's changed (v0.10.0)
 
 - **Admin Console: Server-Side Pagination for Docs and Links**:
   - `/api/docs` and `/api/links` accept `limit`/`offset` and return semantic totals; list payloads serialise summaries (`body_preview` instead of the full body), cutting a 300-document listing from ~678 KB to ~63 KB. The silent 200-item cap is gone — `count` now reports the true total and every page is reachable.

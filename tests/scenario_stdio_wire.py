@@ -18,6 +18,9 @@ KB_MCP_HOME = tempfile.mkdtemp(prefix="stdio-scenario-")
 ENV = {**os.environ, "KB_MCP_HOME": KB_MCP_HOME, "PYTHONPATH": "src"}
 PROC = [sys.executable, "-m", "kb_mcp_lite.mcp_server"]
 
+sys.path.insert(0, "src")
+from kb_mcp_lite import __version__  # noqa: E402  (after env setup intent)
+
 proc = subprocess.Popen(
     PROC,
     stdin=subprocess.PIPE,
@@ -69,7 +72,11 @@ init = recv_until(1)["result"]
 server_info = init.get("serverInfo", {})
 check("initialize handshake", init.get("protocolVersion") is not None)
 check("serverInfo.name == kb-mcp", server_info.get("name") == "kb-mcp", str(server_info))
-check("serverInfo.version == 0.10.0", server_info.get("version") == "0.10.0", str(server_info))
+check(
+    f"serverInfo.version == {__version__}",
+    server_info.get("version") == __version__,
+    str(server_info),
+)
 
 send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 

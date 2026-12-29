@@ -502,7 +502,7 @@ wheels = [
 
 [[package]]
 name = "kb-mcp-lite"
-version = "0.10.0"
+version = "0.11.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
@@ -539,7 +539,7 @@ requires-dist = [
     { name = "click", specifier = ">=8.1" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "mcp", specifier = ">=1.0,<2" },
+    { name = "mcp", specifier = ">=1.0,<3" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "pydantic", specifier = ">=2.5" },
     { name = "pysqlite3", marker = "extra == 'dev'", specifier = ">=0.5" },
