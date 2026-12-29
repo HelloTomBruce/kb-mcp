@@ -29,7 +29,23 @@ import logging
 import sqlite3
 from typing import Any
 
-__all__ = ["make_sqlite_connection", "sqlite_row_factory"]
+__all__ = ["current_sqlite_driver", "make_sqlite_connection", "sqlite_row_factory"]
+
+
+def current_sqlite_driver() -> str:
+    """Return which sqlite3 library this process actually loads.
+
+    ``"pysqlite3"`` when the third-party ``pysqlite3`` package is
+    importable (that is what :func:`make_sqlite_connection` prefers),
+    ``"sqlite3"`` for the stdlib. Doctor uses this to detect a library
+    switch between sessions against the same WAL-mode database.
+    """
+    try:
+        import pysqlite3  # noqa: F401
+
+        return "pysqlite3"
+    except ImportError:
+        return "sqlite3"
 
 
 def sqlite_row_factory(conn: sqlite3.Connection) -> Any:
@@ -102,6 +118,6 @@ def make_sqlite_connection(
     try:
         conn.enable_load_extension(True)
         _try_load_vec0(conn)
-    except Exception:
-        pass
+    except Exception as e:
+        logging.getLogger("kb_mcp_lite").debug("vec0 extension load failed: %s", e)
     return conn

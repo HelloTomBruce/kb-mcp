@@ -88,7 +88,8 @@ def test_schema_version_recorded(tmp_path: Path) -> None:
     # (dev/vec extras install pysqlite3, which carries extension support).
     # Migration 0007 (embedding_queue) is part of v0.8.0 and always applies.
     # Migration 0009 (custom_types) is vault-scoped custom document types.
-    assert [r[0] for r in rows] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    # Migration 0010 (db_meta) holds doctor observability markers.
+    assert [r[0] for r in rows] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     conn.close()
     s.close()
 
@@ -465,6 +466,8 @@ def test_doctor_clean_db(store: SqliteStore) -> None:
         "fts_sync",
         "no_orphan_links",
         "valid_type_title",
+        "write_lock_mode",
+        "sqlite_driver",
     }
 
 

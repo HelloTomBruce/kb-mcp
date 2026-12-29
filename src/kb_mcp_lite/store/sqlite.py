@@ -85,8 +85,8 @@ class SqliteStore(MaintenanceMixin, SearchMixin, VersioningMixin, EmbeddingMixin
 
             _cfg = load_config()
             self._auto_link_cfg = _cfg.get("kb", {}).get("auto_link", {})
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug("auto-link config not loaded (using defaults): %s", e)
 
     def _open_connection(self) -> sqlite3.Connection:
         """Open a connection to the SQLite database.
@@ -99,7 +99,15 @@ class SqliteStore(MaintenanceMixin, SearchMixin, VersioningMixin, EmbeddingMixin
         if dir_path and not os.path.exists(dir_path):
             os.makedirs(dir_path, exist_ok=True)
 
-        conn = make_sqlite_connection(self.db_path, isolation_level="")
+        # Sync store handlers run on worker threads today: FastMCP 2.x
+        # moves sync tool handlers to a worker thread pool and FastAPI
+        # already runs sync admin routes in a threadpool. Both share this
+        # one connection across threads — the same precedent as the
+        # embedding worker's own connection (see connection.py), where
+        # WAL + busy_timeout guarantee serialisation. Without the relaxed
+        # check pysqlite3 refuses the hand-off outright ("SQLite objects
+        # created in a thread can only be used in that same thread").
+        conn = make_sqlite_connection(self.db_path, isolation_level="", check_same_thread=False)
         conn.row_factory = sqlite_row_factory(conn)
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode = WAL")
@@ -327,13 +335,13 @@ class SqliteStore(MaintenanceMixin, SearchMixin, VersioningMixin, EmbeddingMixin
             self._embedding_worker = None
         try:
             self._conn.close()
-        except (sqlite3.ProgrammingError, Exception):
-            pass
+        except (sqlite3.ProgrammingError, Exception) as e:
+            logger.debug("connection close failed during store close: %s", e)
         if self._vec_conn is not None and self._vec_conn is not False:
             try:
                 self._vec_conn.close()
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("vec0 connection close failed during store close: %s", e)
             self._vec_conn = None
 
     def __enter__(self) -> SqliteStore:

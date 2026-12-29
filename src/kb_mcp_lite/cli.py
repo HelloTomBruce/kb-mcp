@@ -1000,13 +1000,24 @@ def embed_retry(ctx: click.Context, doc_id: str | None, reset_all: bool, as_json
 @click.pass_context
 @_handle_errors
 def doctor(ctx: click.Context, as_json: bool) -> None:
-    """Run health checks on the knowledge base."""
+    """Run health checks on the knowledge base.
+
+    Exits with ``EXIT_INTERNAL`` (5) when any check fails, so CI and
+    shell scripts can gate on the exit code.
+    """
     store = _get_store(ctx)
     report = store.doctor()
     if as_json:
         _emit_json(report.model_dump(mode="json"))
     else:
         click.echo(report.summary())
+        for check in report.checks:
+            mark = "✓" if check.ok else "✗"
+            click.echo(f"  {mark} {check.name}")
+            if check.detail:
+                click.echo(f"      {check.detail}")
+    if not report.ok:
+        sys.exit(EXIT_INTERNAL)
 
 
 # ---- kb stats -----------------------------------------------------------------
@@ -1302,8 +1313,14 @@ def admin_start(ctx: click.Context, port: int) -> None:
 @_handle_errors
 def watch_command(ctx: click.Context, interval: float, mode: str, debounce_ms: int) -> None:
     """Watch the Markdown directory and auto-sync changes to SQLite."""
+    import logging
+
     from kb_mcp_lite.watcher import VaultWatcher, WatchMode, resolve_mode
 
+    # No handler is configured anywhere in the watch path; without this the
+    # watcher's sync warnings (e.g. broken frontmatter links) are swallowed
+    # even though the library code emits them.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     vm = VaultManager()
     vault_name = vm.get_current()
     watcher = VaultWatcher(vault_name=vault_name, vault_manager=vm)

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import sqlite3
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from kb_mcp_lite.schema import DoctorCheck, DoctorReport
+from kb_mcp_lite.store.connection import current_sqlite_driver
 
 
 class MaintenanceMixin:
@@ -18,6 +20,8 @@ class MaintenanceMixin:
 
     if TYPE_CHECKING:
         _conn: sqlite3.Connection
+        db_path: str
+        _strict_lock: bool
 
         def _txn(self) -> Any: ...
         def _remove_embedding(self, doc_id: str) -> None: ...
@@ -127,6 +131,58 @@ class MaintenanceMixin:
                     detail=detail,
                 )
             )
+
+        # 8. Write-lock mode. Informational by design: the advisory soft
+        #    lock is a deliberate trade-off, doctor's job is to surface
+        #    which mode a store runs in — not to fail it.
+        lock_path = Path(self.db_path + ".lock")
+        if self._strict_lock:
+            lock_detail = (
+                "strict mode: cross-process flock enabled; contention surfaces as ResourceBusyError"
+            )
+        elif lock_path.exists():
+            lock_detail = (
+                "advisory mode (busy_timeout only); sidecar lock file "
+                "exists, so other processes use strict locking while "
+                "this process does not"
+            )
+        else:
+            lock_detail = (
+                "advisory mode (busy_timeout only); no cross-process "
+                "write lock — concurrent writers serialise invisibly "
+                "as latency"
+            )
+        checks.append(DoctorCheck(name="write_lock_mode", ok=True, detail=lock_detail))
+
+        # 9. sqlite driver consistency. db_meta (migration 0010) records
+        #    which sqlite3 library last ran doctor; mixing stdlib sqlite3
+        #    and pysqlite3 against one WAL database corrupts it.
+        driver = current_sqlite_driver()
+        driver_ok = True
+        try:
+            row = self._conn.execute(
+                "SELECT value FROM db_meta WHERE key = 'sqlite_driver'"
+            ).fetchone()
+            if row is None:
+                driver_detail = f"first observation: {driver}"
+                self._conn.execute(
+                    "INSERT INTO db_meta(key, value) VALUES ('sqlite_driver', ?)",
+                    (driver,),
+                )
+                self._conn.commit()
+            elif row[0] == driver:
+                driver_detail = f"consistent: {driver}"
+            else:
+                driver_ok = False
+                driver_detail = (
+                    f"database last checked with {row[0]}, this process "
+                    f"uses {driver}; switching libraries against one "
+                    "WAL-mode database corrupts it ('database disk image "
+                    "is malformed')"
+                )
+        except sqlite3.Error as e:
+            driver_detail = f"marker unavailable ({e})"
+        checks.append(DoctorCheck(name="sqlite_driver", ok=driver_ok, detail=driver_detail))
 
         return DoctorReport(ok=all(c.ok for c in checks), checks=checks)
 
