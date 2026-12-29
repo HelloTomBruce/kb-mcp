@@ -72,6 +72,8 @@
 - **语义搜索（需安装 `kb-mcp-lite[vec]`）**：基于 `sqlite-vec` 向量扩展，支持自然语言向量嵌入与语义距离匹配，适合通过模糊概念查找相关知识
 - **混合检索（RRF 融合）**：倒数排名融合（Reciprocal Rank Fusion）算法，智能加权词法、模糊与向量检索，自动优雅降级（未启用向量扩展时自动使用 FTS 混合）
 
+> ⚠️ **已知限制（实测）**：纯中文 **2 字词**（如「存储」「选择」）在词法/模糊/混合模式下可能无结果——FTS5 无中文分词且 Trigram 需 ≥3 字符。此类查询请改用 ≥3 字词，或配置向量扩展后用 `--mode semantic`。根治方案（CJK bigram 索引 / 短词子串降级）已列入 `docs/backlog.md`。
+
 **搜索能力特性**：
 - 支持按文档类型、标签精确过滤
 - 支持 `vault="*"` 跨库联合搜索
@@ -106,7 +108,7 @@
 ### 6. 🤝 Git原生团队协作 & 智能三方合并
 完全基于Git的团队同步机制，学习成本为零：
 - **智能元数据合并 (3-Way Merge)**：多人同时修改文档时，对 `tags` / `aliases` / `links` / `metadata` 自动做集合并集合并，杜绝 Git 冲突；
-- **自动化文件监听 (Auto-Watcher)**：提供 `kb watch` 命令，支持事件驱动（Linux inotify、macOS FSEvents、Windows ReadDirectoryChangesW）和轮询模式，本地编辑 Markdown 文件实时增量同步至 SQLite 数据库；
+- **自动化文件监听 (Auto-Watcher)**：提供 `kb watch` 命令，支持事件驱动（Linux inotify、macOS FSEvents、Windows ReadDirectoryChangesW）和轮询模式，本地编辑 Markdown 文件实时增量同步至 SQLite 数据库；同步失败（如 frontmatter 链接指向缺失文档）会在日志中以 WARNING 告警，不会静默丢弃；
 - **自动链接提取**：文档添加或更新时，自动从Markdown正文中提取文档引用（`[text](id)` 和 `` `id` `` 语法），创建 `references` 关系链接；
 - 数据库文件本地存储，不会提交到Git，每个成员有独立的本地实例；
 - 完全兼容现有Git工作流，支持PR评审、分支管理、Code Owner等机制。
@@ -230,6 +232,8 @@ uv tool install "kb-mcp-lite[vec]"
 uv tool install "kb-mcp-lite[vec,v0_8]"
 ```
 
+> **MCP SDK 兼容性**：同时支持 MCP Python SDK **1.x 与 2.x**（依赖声明 `mcp>=1.0,<3`），无需关心宿主环境的 SDK 版本——底层由 `mcp_compat` 适配层自动选择并保证错误契约一致（实测依据见 `docs/spike-mcp-2x-migration.md`）。
+
 #### 2. 通过 `pip` 安装
 ```bash
 # 基础安装
@@ -336,8 +340,10 @@ kb scheduler status            # 查看调度器状态
 kb scheduler run auto-commit   # 手动触发任务
 kb scheduler history           # 查看执行历史
 
-# 健康检查
-kb doctor
+# 健康检查（任一检查失败时退出码为 5，可直接用作 CI/部署门禁）
+kb doctor                     # 六项：integrity/fts_sync/孤儿链接/类型标题/写锁模式/驱动一致性
+kb doctor --json              # 结构化输出
+kb doctor && echo "ok to deploy"   # 门禁用法示例
 
 # 统计信息
 kb stats
@@ -567,7 +573,11 @@ uv run ruff check --fix .
 ```
 src/kb_mcp_lite/
 ├── cli.py              # Click CLI (43 commands)
-├── mcp_server.py       # FastMCP server (27 tools, 13 resources, 7 prompts)
+├── mcp_compat.py       # MCP SDK 双栈适配层（1.x/2.x 唯一绑定点，护栏测试强制）
+├── mcp_server/         # MCP server 包 (27 tools, 13 resources, 7 prompts)
+│   ├── app.py          #   server 工厂 + run()（stdio）
+│   ├── tools/          #   按域分组注册（search/write/graph/meta/resources/prompts）
+│   └── …               #   context/errors/instructions/templates/models
 ├── schema.py           # Document, Link, SearchHit, TypeRegistry, exceptions
 ├── store.py            # Store Protocol (interface contract)
 ├── store/              # SQLite存储核心

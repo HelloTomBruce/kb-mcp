@@ -30,7 +30,10 @@ kb links ID
 ## Maintenance
 
 ```text
-kb doctor
+kb doctor [--json]        # 健康检查；任一检查失败时退出码为 5（可直接用作 CI/部署门禁）
+                          #   检查项：integrity_check / fts_sync / 孤儿链接 / 类型标题 /
+                          #   write_lock_mode（写锁模式，知情提示）/ sqlite_driver（驱动一致性）
+kb watch [--mode poll]    # 监听 Markdown 目录并增量同步入库；同步失败（如链接指向缺失文档）打 WARNING
 kb stats
 kb embed [--rebuild]
 kb reindex

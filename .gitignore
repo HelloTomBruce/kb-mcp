@@ -21,5 +21,6 @@ build/
 .dsh-browser
 web/node_modules/
 web/dist/
-docs
+# docs/ 纳入跟踪（2026-12-29）；仅忽略渲染产物
+docs/*.html
 .checkpoints
