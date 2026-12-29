@@ -5,9 +5,12 @@ Supports path finding, directional relation traversal, and graph-level integrity
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from kb_mcp_lite.store.sqlite import SqliteStore
+
+logger = logging.getLogger(__name__)
 
 
 class GraphQueryEngine:
@@ -108,8 +111,8 @@ class GraphQueryEngine:
                             }
                         )
                         next_frontier.append(dst)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.debug("graph BFS: skipping node %s: %s", dst, e)
             current_frontier = next_frontier
 
         return results

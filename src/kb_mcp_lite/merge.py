@@ -6,10 +6,13 @@ and provides automated resolution strategies for body conflicts.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
 import yaml
+
+logger = logging.getLogger(__name__)
 
 
 def merge_frontmatter_dicts(
@@ -102,8 +105,8 @@ def resolve_git_conflict_text(conflict_text: str) -> tuple[bool, str]:
             if isinstance(ours_yaml, dict) and isinstance(theirs_yaml, dict):
                 merged = merge_frontmatter_dicts(ours_yaml, theirs_yaml)
                 return yaml.dump(merged, sort_keys=False).strip()
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug("conflict frontmatter not YAML-parseable: %s", e)
 
         # If body conflict, keep both with clear note if non-identical
         if ours_part == theirs_part:

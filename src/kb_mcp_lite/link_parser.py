@@ -111,6 +111,12 @@ def sync_body_references(
             store.unlink(doc_id, target_id, rel=rel)
             new_count -= 1  # net count
         except Exception:
-            pass
+            logger.warning(
+                "auto-link: failed to remove stale ref %s -> %s (rel=%s)",
+                doc_id,
+                target_id,
+                rel,
+                exc_info=True,
+            )
 
     return new_count

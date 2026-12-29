@@ -215,8 +215,8 @@ class EmbeddingMixin:
                 "DELETE FROM docs_vec WHERE rowid = (SELECT rowid FROM documents WHERE id = ?)",
                 (doc_id,),
             )
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug("docs_vec delete skipped for %s: %s", doc_id, e)
 
     def _vec_conn_lazy(self) -> Any:
         """Open the vec0 side connection on first need; cache it."""
@@ -239,23 +239,23 @@ class EmbeddingMixin:
             try:
                 emb.embed("probe")
                 dim = getattr(emb, "dim", 0)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("vec0 dim probe failed: %s", e)
         if not ensure_vec_table(conn, dim):
             # sqlite-vec unavailable or the DDL failed — degrade to
             # lexical-only search, as before.
             _warn_vec_unavailable_once("the docs_vec table could not be initialised")
             try:
                 conn.close()
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("vec0 connection close failed: %s", e)
             self._vec_conn = False
             return None
         self._vec_conn = conn
         try:
             conn.execute("PRAGMA foreign_keys=ON")
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug("vec0 PRAGMA foreign_keys failed: %s", e)
         self._vec_row_is_tuple = True
         return conn
 

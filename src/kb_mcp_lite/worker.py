@@ -100,8 +100,8 @@ def _open_worker_connection(db_path: str) -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
         conn.execute("PRAGMA busy_timeout = 5000")
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("worker connection PRAGMA setup failed: %s", e)
     return conn
 
 
@@ -301,8 +301,8 @@ class EmbeddingWorker:
         if conn is not None:
             try:
                 conn.close()
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("worker connection close failed: %s", e)
             self._conn = None
 
     @property

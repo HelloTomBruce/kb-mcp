@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from collections import Counter
 from contextlib import contextmanager
@@ -14,6 +15,8 @@ from fastapi.responses import JSONResponse
 from kb_mcp_lite.schema import Document, Link, SearchHit, ValidationError
 from kb_mcp_lite.store.sqlite import SqliteStore
 from kb_mcp_lite.vault import VaultManager
+
+logger = logging.getLogger(__name__)
 
 BUILTIN_TYPES: list[dict[str, Any]] = [
     {
@@ -168,8 +171,8 @@ def get_all_types(store: SqliteStore | None = None) -> list[dict[str, Any]]:
                         "color": "#64748b",
                         "is_builtin": False,
                     }
-        except Exception:
-            pass
+        except Exception as e:
+            logger.debug("type stats query failed, using builtin types only: %s", e)
 
     result = []
     builtin_names = {t["name"]: idx for idx, t in enumerate(BUILTIN_TYPES)}

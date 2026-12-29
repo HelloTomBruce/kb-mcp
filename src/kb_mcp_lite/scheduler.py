@@ -443,8 +443,8 @@ class TaskScheduler:
                     job_id = f"kb-{task_name}"
                     try:
                         self._scheduler.remove_job(job_id)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.debug("could not remove APScheduler job %s: %s", job_id, e)
                 logger.warning(
                     "Task %s auto-disabled after %d consecutive failures",
                     task_name,

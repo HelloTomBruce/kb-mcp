@@ -22,6 +22,7 @@ message.
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -52,6 +53,9 @@ if TYPE_CHECKING:
     # import is guarded with TYPE_CHECKING and annotations stay as
     # strings (PEP 563). See deviations_from_architecture.md.
     from kb_mcp_lite.store import Store  # type: ignore[attr-defined]
+
+
+logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -549,8 +553,12 @@ def export_dir(store: Store, dir: Path, *, force: bool = False, incremental: boo
                         rendered = render_document(doc, outlinks=store.outlinks(doc.id))
                         if _same_export_content(on_disk, rendered):
                             continue
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.debug(
+                            "incremental export: content check failed for %s, re-exporting: %s",
+                            candidate,
+                            e,
+                        )
             filtered.append(doc)
         docs = filtered
 

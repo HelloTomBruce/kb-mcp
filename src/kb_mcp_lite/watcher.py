@@ -94,7 +94,11 @@ class VaultWatcher:
     @property
     def watch_dir(self) -> Path:
         """Return the Markdown directory being watched."""
-        return self.vm._sync_dir(self.vault_name)
+        # Resolved on purpose: os.walk yields symlink-resolved paths (e.g.
+        # /tmp -> /private/tmp on macOS), and _sync_file's relative_to()
+        # needs both sides to agree — unresolved, EVERY file fails with a
+        # ValueError that lands in scan_once()'s errors list silently.
+        return self.vm._sync_dir(self.vault_name).resolve()
 
     @property
     def db_path(self) -> Path:
@@ -231,8 +235,14 @@ class VaultWatcher:
                 for lnk in parsed_links:
                     try:
                         store.link(doc.id, lnk["to"], rel=lnk.get("rel", "relates-to"))
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.warning(
+                            "frontmatter link sync failed for doc %s -> %s (rel=%s): %s",
+                            doc.id,
+                            lnk.get("to"),
+                            lnk.get("rel", "relates-to"),
+                            e,
+                        )
 
             return None
         except Exception as e:
@@ -440,10 +450,15 @@ class VaultWatcher:
             interval_seconds,
         )
         iterations = 0
+        seen_errors: set[str] = set()
         while self._running:
             try:
                 res = self.scan_once()
                 total_changes = len(res["created"]) + len(res["updated"]) + len(res["deleted"])
+                for err in res["errors"]:
+                    if err not in seen_errors:
+                        seen_errors.add(err)
+                        logger.warning("Watcher sync error: %s", err)
                 if total_changes > 0:
                     logger.info(
                         "Watcher synced: %d created, %d updated, %d deleted",

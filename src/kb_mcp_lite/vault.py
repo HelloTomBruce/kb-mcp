@@ -16,12 +16,15 @@ registers the existing database as the ``default`` vault.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Exceptions
@@ -758,13 +761,13 @@ class VaultManager:
                     if "[ahead " in line:
                         try:
                             ahead = int(line.split("[ahead ")[1].split("]")[0].split(",")[0])
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.debug("git status: bad ahead count: %s", e)
                     if "behind " in line:
                         try:
                             behind = int(line.split("behind ")[1].split("]")[0])
-                        except Exception:
-                            pass
+                        except Exception as e:
+                            logger.debug("git status: bad behind count: %s", e)
                     continue
                 if len(line) >= 3:
                     x, y, path = line[0], line[1], line[3:]
