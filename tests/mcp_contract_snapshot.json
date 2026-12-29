@@ -1,0 +1,296 @@
+[
+  {
+    "name": "kb_add",
+    "description": "Create a new document.\n\n        BEST PRACTICE FOR AI AGENTS:\n        After creating a document, if there are relevant related documents (e.g. a related project, decision, or topic), call the 'kb_link' tool to link them together to maintain graph connectivity.\n\n        Args:\n            type: Document type (e.g. \"project\", \"decision\").\n            title: Document title (non-empty).\n            body: Markdown body (default \"\").\n            tags: List of tag strings (optional).\n            aliases: Alternative IDs for this document (optional).\n            metadata: Structured type-specific attributes dict (optional).\n            source: Origin file path (optional, enables idempotent re-import).\n\n        Returns:\n            {id: new_document_id, status: \"created\", hint: \"Remember to link this document using kb_link.\"}.\n        ",
+    "properties": [
+      "aliases",
+      "body",
+      "metadata",
+      "source",
+      "tags",
+      "title",
+      "type"
+    ],
+    "required": [
+      "title",
+      "type"
+    ]
+  },
+  {
+    "name": "kb_decision_chain",
+    "description": "Trace the supersession chain for a decision document.\n\n        Follows supersedes / superseded-by edges to build the decision\n        evolution chain (e.g. v0.1-dec → v0.2-dec → v0.3-dec).\n\n        Args:\n            decision_id: The decision document id to trace from.\n\n        Returns:\n            {decision_id, chain: [doc_id, ...], count}.\n        ",
+    "properties": [
+      "decision_id"
+    ],
+    "required": [
+      "decision_id"
+    ]
+  },
+  {
+    "name": "kb_delete",
+    "description": "Soft-delete a document by id.\n\n        Idempotent: deleting an already-deleted document is a no-op.\n        Use ``kb doctor`` and ``kb prune`` (CLI) for hard deletion.\n\n        Args:\n            id: Document id to delete.\n\n        Returns:\n            {ok: True, id}.\n        ",
+    "properties": [
+      "id"
+    ],
+    "required": [
+      "id"
+    ]
+  },
+  {
+    "name": "kb_diff",
+    "description": "Compare two document versions and return field-level differences.\n\n        Args:\n            id: Document id.\n            version_a: First version id.\n            version_b: Second version id.\n\n        Returns:\n            {added, removed, changed} describing the diff from A to B.\n        ",
+    "properties": [
+      "id",
+      "version_a",
+      "version_b"
+    ],
+    "required": [
+      "id",
+      "version_a",
+      "version_b"
+    ]
+  },
+  {
+    "name": "kb_diff_check",
+    "description": "Analyze git repository diff and proactively recommend mandatory ADRs, lessons, and constraints.\n\n        Args:\n            cwd: Working directory of the git repo (default: current directory).\n            vault: Optional vault name to query constraints from.\n\n        Returns:\n            {has_recommendations, decisions, lessons, apis, prompt_context}.\n        ",
+    "properties": [
+      "cwd",
+      "vault"
+    ],
+    "required": []
+  },
+  {
+    "name": "kb_doctor",
+    "description": "Run knowledge base health checks.\n\n        Returns:\n            A DoctorReport dict with ``ok`` and ``checks``.\n        ",
+    "properties": [],
+    "required": []
+  },
+  {
+    "name": "kb_duplicates",
+    "description": "Scan active documents for near-duplicate pairs.\n\n        Args:\n            threshold: Cosine-distance cutoff (default 0.15; lower is more\n                similar).\n            limit: Max pairs 1..500 (default 50).\n\n        Returns:\n            {pairs: [{id_a, id_b, distance}], count}.\n        ",
+    "properties": [
+      "limit",
+      "threshold"
+    ],
+    "required": []
+  },
+  {
+    "name": "kb_embed_retry",
+    "description": "Re-queue embedding jobs that are not currently pending.\n\n        Args:\n            doc_id: Re-run this single document (also works from\n                ``done`` / ``in_progress``). When omitted, every\n                ``failed`` job is reset to pending.\n\n        Returns:\n            {ok: True, retried: int, doc_id: str | None}.\n\n        NOTE: this only re-queues the row back to ``pending`` — it does\n        not embed anything itself. The row is drained asynchronously by\n        the store's background worker (``auto_start_worker=True``, the\n        default here), so ``kb_embed_status`` may briefly show it as\n        ``pending`` before the worker picks it up. If no worker is ever\n        running (a store opened with ``auto_start_worker=False``, e.g. in\n        tests), the row stays ``pending``; drain it synchronously from\n        code via ``SqliteStore.process_embedding_queue``.\n        ",
+    "properties": [
+      "doc_id"
+    ],
+    "required": []
+  },
+  {
+    "name": "kb_embed_status",
+    "description": "Show the embedding queue status (counts + oldest pending/failed).\n\n        Since v0.8 embeddings are produced asynchronously by a background\n        worker draining an ``embedding_queue``; this tool reports how the\n        queue looks right now.\n\n        Returns:\n            {embedder_enabled, dim, indexed_documents,\n             queue: {pending, in_progress, done, failed},\n             total_enqueued, oldest_pending, oldest_failed}.\n        ",
+    "properties": [],
+    "required": []
+  },
+  {
+    "name": "kb_expand",
+    "description": "Graph expansion: return 1-hop neighbors of a document.\n\n        Args:\n            doc_id: Document id to expand from.\n            depth: Hop depth (v0.8 fixed to 1).\n            max_neighbors: Max neighbors to return (default 10).\n\n        Returns:\n            {doc_id, neighbors: [{id, title, type, rel, direction}], count}.\n        ",
+    "properties": [
+      "depth",
+      "doc_id",
+      "max_neighbors"
+    ],
+    "required": [
+      "doc_id"
+    ]
+  },
+  {
+    "name": "kb_get",
+    "description": "Fetch a document by id, with optional section-level extraction and vault selection.\n\n        Args:\n            id: Document id (slug, e.g. \"proj/kb-mcp\").\n            section: Optional heading name to extract just that specific section\n                (reduces token consumption for large docs).\n            vault: Optional vault name to fetch from.\n\n        Returns:\n            Full document dict (all fields) or sliced section result.\n        ",
+    "properties": [
+      "id",
+      "section",
+      "vault"
+    ],
+    "required": [
+      "id"
+    ]
+  },
+  {
+    "name": "kb_history",
+    "description": "View the version history of a document.\n\n        Args:\n            id: Document id.\n            limit: Max versions to return (default 50, max 500).\n\n        Returns:\n            List of version entries: {version_id, action, created_at, ...}.\n        ",
+    "properties": [
+      "id",
+      "limit"
+    ],
+    "required": [
+      "id"
+    ]
+  },
+  {
+    "name": "kb_impact",
+    "description": "Impact analysis: find all documents influenced by the given document.\n\n        Traverses influence edges (governs, depends-on, supersedes, blocks)\n        outward from doc_id up to max_depth hops.\n\n        Args:\n            doc_id: Root document id to analyze impact from.\n            max_depth: Maximum traversal hops (1-5, default 3).\n            max_results: Maximum results to return (1-200, default 50).\n\n        Returns:\n            List of impact nodes: {id, title, type, distance, via, rel, path}.\n        ",
+    "properties": [
+      "doc_id",
+      "max_depth",
+      "max_results"
+    ],
+    "required": [
+      "doc_id"
+    ]
+  },
+  {
+    "name": "kb_link",
+    "description": "Create a typed edge between two documents.\n\n        Args:\n            from_id: Source document id.\n            to_id: Target document id.\n            rel: Relation type (default \"relates-to\").\n\n        Returns:\n            {ok: True, from_id, to_id, rel}.\n        ",
+    "properties": [
+      "from_id",
+      "rel",
+      "to_id"
+    ],
+    "required": [
+      "from_id",
+      "to_id"
+    ]
+  },
+  {
+    "name": "kb_list",
+    "description": "List documents, sorted by ``updated_at`` DESC.\n\n        Args:\n            type: Restrict to a document type (optional).\n            tags: Restrict to documents carrying all listed tags (AND, optional).\n            limit: Max results 1..1000 (default 100).\n            offset: Skip this many results before returning (pagination).\n            include_deleted: Include soft-deleted documents (default false).\n            vault: Optional vault name to list from.\n\n        Returns:\n            List of document summaries: {id, title, type, tags, updated_at}.\n        ",
+    "properties": [
+      "include_deleted",
+      "limit",
+      "offset",
+      "tags",
+      "type",
+      "vault"
+    ],
+    "required": []
+  },
+  {
+    "name": "kb_query_relations",
+    "description": "Query multi-hop relations or find paths between documents in the knowledge graph.\n\n        Args:\n            start_id: Starting document id.\n            target_id: If provided, finds shortest directed path from start_id to target_id.\n            rel: Filter edges by relationship name (e.g. 'depends-on', 'governs').\n            direction: Traversal direction — 'outbound' (default), 'inbound', or 'both'.\n            doc_type: Restrict reached nodes to a specific document type.\n            max_depth: Maximum hops to traverse (1..5, default 2).\n            vault: Optional vault name.\n\n        Returns:\n            {path: [...]} when target_id is set, or {results: [{id, type, title, rel, hop, via}], count: N}.\n        ",
+    "properties": [
+      "direction",
+      "doc_type",
+      "max_depth",
+      "rel",
+      "start_id",
+      "target_id",
+      "vault"
+    ],
+    "required": [
+      "start_id"
+    ]
+  },
+  {
+    "name": "kb_rel_spec",
+    "description": "List standard relation types or show details for a specific relation.\n\n        Args:\n            rel_name: Optional relation name to inspect. Omit to list all.\n\n        Returns:\n            If rel_name given: the RelationSpec dict.\n            If omitted: list of all standard relations.\n        ",
+    "properties": [
+      "rel_name"
+    ],
+    "required": []
+  },
+  {
+    "name": "kb_restore",
+    "description": "Restore a document to a previous version.\n\n        Args:\n            id: Document id.\n            version: Version id to restore to (default: most recent).\n\n        Returns:\n            {ok: True, id, version, restored_at}.\n        ",
+    "properties": [
+      "id",
+      "version"
+    ],
+    "required": [
+      "id"
+    ]
+  },
+  {
+    "name": "kb_restore_deleted",
+    "description": "Restore a soft-deleted document.\n\n        Args:\n            id: Document id.\n\n        Returns:\n            {ok: True, id, restored_at}.\n        ",
+    "properties": [
+      "id"
+    ],
+    "required": [
+      "id"
+    ]
+  },
+  {
+    "name": "kb_schedule_history",
+    "description": "Show task execution history.\n\n        Args:\n            limit: Max records to return (default 20).\n\n        Returns:\n            List of history records: {task_name, started_at, finished_at, status, duration_ms, error, triggered_by}.\n        ",
+    "properties": [
+      "limit"
+    ],
+    "required": []
+  },
+  {
+    "name": "kb_schedule_list",
+    "description": "List all registered scheduled tasks.\n\n        Returns:\n            List of task dicts: {name, description}.\n        ",
+    "properties": [],
+    "required": []
+  },
+  {
+    "name": "kb_schedule_run",
+    "description": "Manually trigger a scheduled task.\n\n        Args:\n            task_name: Name of the task to run (e.g. 'auto-commit').\n\n        Returns:\n            {task_name, status, duration_ms, error?}.\n        ",
+    "properties": [
+      "task_name"
+    ],
+    "required": [
+      "task_name"
+    ]
+  },
+  {
+    "name": "kb_schedule_status",
+    "description": "Show scheduler status and next run times.\n\n        Returns:\n            {running, jobs: [{id, next_run}], history_count}.\n        ",
+    "properties": [],
+    "required": []
+  },
+  {
+    "name": "kb_search",
+    "description": "Full-text search the knowledge base across current or specified vault(s).\n\n        Args:\n            query: Search query (non-empty).\n            type: Restrict to a document type (optional).\n            tags: Restrict to documents carrying all listed tags (AND, optional).\n            limit: Max results 1..100 (default 10).\n            mode: Scoring mode — 'lexical' (exact BM25), 'fuzzy'\n                (trigram BM25, tolerates typos), 'hybrid' (default,\n                reciprocal-rank fusion of lexical+fuzzy+semantic),\n                'rrf' (same as hybrid), or 'semantic' (vectors).\n            rrf_k: RRF constant (default 60). Lower = more weight on\n                top ranks. Only used in hybrid/rrf mode.\n            rerank: Apply Cross-Encoder reranking to rescale and re-order top results.\n            vault: Target vault name, or '*' to search across all registered vaults.\n\n        Returns:\n            List of hit dicts: {id, title, type, snippet, score, vault}.\n        ",
+    "properties": [
+      "limit",
+      "mode",
+      "query",
+      "rerank",
+      "rrf_k",
+      "tags",
+      "type",
+      "vault"
+    ],
+    "required": [
+      "query"
+    ]
+  },
+  {
+    "name": "kb_similar",
+    "description": "Find documents most similar to a document by embedding distance.\n\n        Args:\n            id: Document id.\n            limit: Max results 1..100 (default 10).\n\n        Returns:\n            {id, results: [{id, title, type, distance}], count}.\n        ",
+    "properties": [
+      "id",
+      "limit"
+    ],
+    "required": [
+      "id"
+    ]
+  },
+  {
+    "name": "kb_unlink",
+    "description": "Remove typed edges between two documents.\n\n        If ``rel`` is None, all edges between ``from_id`` and ``to_id`` are\n        removed. Returns the count of edges removed.\n\n        Args:\n            from_id: Source document id.\n            to_id: Target document id.\n            rel: Relation type (default: remove all relations).\n\n        Returns:\n            {ok: True, removed: N, from_id, to_id, rel}.\n        ",
+    "properties": [
+      "from_id",
+      "rel",
+      "to_id"
+    ],
+    "required": [
+      "from_id",
+      "to_id"
+    ]
+  },
+  {
+    "name": "kb_update",
+    "description": "Patch fields on an existing document.\n\n        Only ``title``, ``body``, ``tags``, ``aliases``, ``metadata``, ``source`` may be\n        changed. ``id``, ``type``, ``created_at`` are immutable.\n\n        Args:\n            id: Document id to update.\n            title: New title (optional).\n            body: New Markdown body (optional).\n            tags: New tag list (optional; empty list clears tags).\n            aliases: New alias list (optional; empty list clears aliases).\n            metadata: Structured type-specific attributes dict (optional; replaces\n                the whole metadata dict — pass {} to clear).\n            source: New source path (optional).\n\n        Returns:\n            {ok: True, id, updated_at}.\n        ",
+    "properties": [
+      "aliases",
+      "body",
+      "id",
+      "metadata",
+      "source",
+      "tags",
+      "title"
+    ],
+    "required": [
+      "id"
+    ]
+  }
+]
