@@ -315,5 +315,12 @@
     "saveConfig": "Save Configuration",
     "saveConfigSuccess": "Configuration file saved successfully",
     "loadingSettings": "Loading system settings..."
+  },
+  "auth": {
+    "title": "Admin Verification",
+    "description": "Please enter the admin token",
+    "placeholder": "Admin token",
+    "submit": "Submit",
+    "invalid": "Token verification failed, please retry"
   }
 }

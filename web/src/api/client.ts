@@ -15,13 +15,75 @@ import {
 } from '../types';
 
 const BASE_URL = '/api';
+const TOKEN_STORAGE_KEY = 'kb_admin_token';
+
+// ── Bearer token plumbing ────────────────────────────────────────────
+// Token persistence + a global 401 hook. The UI layer registers a handler
+// (see App.tsx) that shows the token modal and resolves with the newly
+// entered token so the failed request can be retried transparently.
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } catch {
+    // ignore storage failures (private mode etc.)
+  }
+}
+
+export function clearStoredToken(): void {
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore storage failures
+  }
+}
+
+type UnauthorizedHandler = () => Promise<string | null>;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+/** fetch() wrapper: attaches the Authorization header, and on 401 clears
+ * the stored token, prompts via the registered handler and retries once. */
+export async function authFetch(url: string, init?: RequestInit): Promise<Response> {
+  const buildInit = (token: string | null): RequestInit => {
+    const headers = new Headers(init?.headers);
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    return { ...init, headers };
+  };
+
+  let token = getStoredToken();
+  let res = await fetch(url, buildInit(token));
+  if (res.status === 401) {
+    clearStoredToken();
+    token = unauthorizedHandler ? await unauthorizedHandler() : null;
+    if (token) {
+      setStoredToken(token);
+      res = await fetch(url, buildInit(token));
+    }
+  }
+  return res;
+}
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let errorMsg = `HTTP Error ${res.status}`;
     try {
       const data = await res.json();
-      errorMsg = data.detail || data.error || errorMsg;
+      errorMsg = data.detail || data.error?.message || errorMsg;
     } catch {
       // ignore json parse error
     }
@@ -33,22 +95,22 @@ async function handleResponse<T>(res: Response): Promise<T> {
 export const api = {
   // ── Stats & Health ──────────────────────────────────────────────
   async getStats(): Promise<StatsResponse> {
-    const res = await fetch(`${BASE_URL}/stats`);
+    const res = await authFetch(`${BASE_URL}/stats`);
     return handleResponse<StatsResponse>(res);
   },
 
   async getHealth(): Promise<{ ok: boolean; checks: any[]; db_path: string; schema_version: number; audit_log: any[] }> {
-    const res = await fetch(`${BASE_URL}/health`);
+    const res = await authFetch(`${BASE_URL}/health`);
     return handleResponse(res);
   },
 
   async getAudit(limit = 50): Promise<{ items: any[]; count: number }> {
-    const res = await fetch(`${BASE_URL}/audit?limit=${limit}`);
+    const res = await authFetch(`${BASE_URL}/audit?limit=${limit}`);
     return handleResponse(res);
   },
 
   async fixDoctor(): Promise<DoctorReport> {
-    const res = await fetch(`${BASE_URL}/doctor/fix`, { method: 'POST' });
+    const res = await authFetch(`${BASE_URL}/doctor/fix`, { method: 'POST' });
     return handleResponse<DoctorReport>(res);
   },
 
@@ -69,7 +131,7 @@ export const api = {
     if (params?.limit != null) query.set('limit', String(params.limit));
     if (params?.offset != null) query.set('offset', String(params.offset));
 
-    const res = await fetch(`${BASE_URL}/docs?${query.toString()}`);
+    const res = await authFetch(`${BASE_URL}/docs?${query.toString()}`);
     const data = await handleResponse<any>(res);
     return {
       items: data.items || data.docs || [],
@@ -81,7 +143,7 @@ export const api = {
   },
 
   async getDoc(id: string): Promise<DocumentItem & { inbound_links?: LinkItem[]; outbound_links?: LinkItem[] }> {
-    const res = await fetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`);
+    const res = await authFetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`);
     const data = await handleResponse<any>(res);
     const doc = data.doc || data;
     return {
@@ -99,7 +161,7 @@ export const api = {
     tags?: string[];
     source?: string;
   }): Promise<DocumentItem> {
-    const res = await fetch(`${BASE_URL}/docs`, {
+    const res = await authFetch(`${BASE_URL}/docs`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -118,7 +180,7 @@ export const api = {
       deleted?: boolean;
     }
   ): Promise<DocumentItem> {
-    const res = await fetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`, {
+    const res = await authFetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -128,20 +190,20 @@ export const api = {
   },
 
   async deleteDoc(id: string): Promise<{ ok: boolean }> {
-    const res = await fetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`, {
+    const res = await authFetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     return handleResponse<{ ok: boolean }>(res);
   },
 
   async getVersions(id: string): Promise<{ items: VersionItem[] }> {
-    const res = await fetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`);
+    const res = await authFetch(`${BASE_URL}/docs/${encodeURIComponent(id)}`);
     const data = await handleResponse<any>(res);
     return { items: data.history || [] };
   },
 
   async restoreVersion(id: string, version: number): Promise<DocumentItem> {
-    const res = await fetch(`${BASE_URL}/docs/${encodeURIComponent(id)}/restore`, {
+    const res = await authFetch(`${BASE_URL}/docs/${encodeURIComponent(id)}/restore`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ version }),
@@ -166,7 +228,7 @@ export const api = {
     if (params.limit) query.set('limit', String(params.limit));
     if (params.expand_graph) query.set('expand_graph', 'true');
 
-    const res = await fetch(`${BASE_URL}/search?${query.toString()}`);
+    const res = await authFetch(`${BASE_URL}/search?${query.toString()}`);
     const data = await handleResponse<any>(res);
     const hits = data.hits || data.items || [];
     return {
@@ -183,12 +245,12 @@ export const api = {
 
   // ── Types Management ────────────────────────────────────────────
   async getTypes(): Promise<{ types: DocTypeInfo[]; stats: { total: number; builtin: number; custom: number; total_docs: number } }> {
-    const res = await fetch(`${BASE_URL}/types`);
+    const res = await authFetch(`${BASE_URL}/types`);
     return handleResponse(res);
   },
 
   async createType(data: { name: string; label: string; description?: string; color?: string }): Promise<any> {
-    const res = await fetch(`${BASE_URL}/types`, {
+    const res = await authFetch(`${BASE_URL}/types`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -197,7 +259,7 @@ export const api = {
   },
 
   async updateType(name: string, data: { label?: string; description?: string; color?: string }): Promise<any> {
-    const res = await fetch(`${BASE_URL}/types/${encodeURIComponent(name)}`, {
+    const res = await authFetch(`${BASE_URL}/types/${encodeURIComponent(name)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -206,7 +268,7 @@ export const api = {
   },
 
   async deleteType(name: string): Promise<any> {
-    const res = await fetch(`${BASE_URL}/types/${encodeURIComponent(name)}`, {
+    const res = await authFetch(`${BASE_URL}/types/${encodeURIComponent(name)}`, {
       method: 'DELETE',
     });
     return handleResponse(res);
@@ -219,7 +281,7 @@ export const api = {
     if (params?.offset != null) query.set('offset', String(params.offset));
     if (params?.doc_id) query.set('doc_id', params.doc_id);
     const qs = query.toString();
-    const res = await fetch(`${BASE_URL}/links${qs ? `?${qs}` : ''}`);
+    const res = await authFetch(`${BASE_URL}/links${qs ? `?${qs}` : ''}`);
     const data = await handleResponse<any>(res);
     return {
       items: data.items || data.links || [],
@@ -229,7 +291,7 @@ export const api = {
   },
 
   async createLink(data: { from_id: string; to_id: string; rel: string }): Promise<LinkItem> {
-    const res = await fetch(`${BASE_URL}/links`, {
+    const res = await authFetch(`${BASE_URL}/links`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -243,25 +305,25 @@ export const api = {
       to_id: params.to_id,
     });
     if (params.rel) query.set('rel', params.rel);
-    const res = await fetch(`${BASE_URL}/links?${query.toString()}`, {
+    const res = await authFetch(`${BASE_URL}/links?${query.toString()}`, {
       method: 'DELETE',
     });
     return handleResponse<{ ok: boolean }>(res);
   },
 
   async getGraph(): Promise<GraphData> {
-    const res = await fetch(`${BASE_URL}/graph`);
+    const res = await authFetch(`${BASE_URL}/graph`);
     return handleResponse<GraphData>(res);
   },
 
   // ── Git Sync & Version Control ──────────────────────────────────
   async getGitStatus(): Promise<GitStatusInfo> {
-    const res = await fetch(`${BASE_URL}/git/status`);
+    const res = await authFetch(`${BASE_URL}/git/status`);
     return handleResponse<GitStatusInfo>(res);
   },
 
   async getGitHistory(limit = 30): Promise<{ commits: GitCommitItem[]; count: number }> {
-    const res = await fetch(`${BASE_URL}/git/history?limit=${limit}`);
+    const res = await authFetch(`${BASE_URL}/git/history?limit=${limit}`);
     return handleResponse(res);
   },
 
@@ -275,12 +337,12 @@ export const api = {
     if (params?.staged) query.set('staged', 'true');
     if (params?.doc_id) query.set('doc_id', params.doc_id);
     const qs = query.toString() ? `?${query.toString()}` : '';
-    const res = await fetch(`${BASE_URL}/git/diff${qs}`);
+    const res = await authFetch(`${BASE_URL}/git/diff${qs}`);
     return handleResponse<GitDiffResponse>(res);
   },
 
   async gitCommit(message: string, full = false): Promise<any> {
-    const res = await fetch(`${BASE_URL}/git/commit`, {
+    const res = await authFetch(`${BASE_URL}/git/commit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, full }),
@@ -289,7 +351,7 @@ export const api = {
   },
 
   async gitPull(remote = 'origin', branch = 'main'): Promise<any> {
-    const res = await fetch(`${BASE_URL}/git/pull`, {
+    const res = await authFetch(`${BASE_URL}/git/pull`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ remote, branch }),
@@ -298,7 +360,7 @@ export const api = {
   },
 
   async gitPush(remote = 'origin', branch = 'main'): Promise<any> {
-    const res = await fetch(`${BASE_URL}/git/push`, {
+    const res = await authFetch(`${BASE_URL}/git/push`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ remote, branch }),
@@ -307,7 +369,7 @@ export const api = {
   },
 
   async gitSync(message = 'sync: admin auto-commit', remote = 'origin', branch = 'main'): Promise<any> {
-    const res = await fetch(`${BASE_URL}/git/sync`, {
+    const res = await authFetch(`${BASE_URL}/git/sync`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, remote, branch }),
@@ -316,7 +378,7 @@ export const api = {
   },
 
   async gitInit(sync_dir?: string): Promise<any> {
-    const res = await fetch(`${BASE_URL}/git/init`, {
+    const res = await authFetch(`${BASE_URL}/git/init`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sync_dir }),
@@ -326,22 +388,22 @@ export const api = {
 
   // ── Scheduler ───────────────────────────────────────────────────
   async getSchedulerStatus(): Promise<any> {
-    const res = await fetch(`${BASE_URL}/scheduler/status`);
+    const res = await authFetch(`${BASE_URL}/scheduler/status`);
     return handleResponse(res);
   },
 
   async getSchedulerTasks(): Promise<{ tasks: SchedulerTaskItem[]; count: number }> {
-    const res = await fetch(`${BASE_URL}/scheduler/tasks`);
+    const res = await authFetch(`${BASE_URL}/scheduler/tasks`);
     return handleResponse(res);
   },
 
   async getSchedulerHistory(limit = 50): Promise<{ history: SchedulerHistoryItem[]; count: number }> {
-    const res = await fetch(`${BASE_URL}/scheduler/history?limit=${limit}`);
+    const res = await authFetch(`${BASE_URL}/scheduler/history?limit=${limit}`);
     return handleResponse(res);
   },
 
   async runSchedulerTask(taskName: string): Promise<any> {
-    const res = await fetch(`${BASE_URL}/scheduler/run`, {
+    const res = await authFetch(`${BASE_URL}/scheduler/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ task_name: taskName }),
@@ -350,14 +412,14 @@ export const api = {
   },
 
   async enableSchedulerTask(taskName: string): Promise<any> {
-    const res = await fetch(`${BASE_URL}/scheduler/tasks/${encodeURIComponent(taskName)}/enable`, {
+    const res = await authFetch(`${BASE_URL}/scheduler/tasks/${encodeURIComponent(taskName)}/enable`, {
       method: 'POST',
     });
     return handleResponse(res);
   },
 
   async disableSchedulerTask(taskName: string): Promise<any> {
-    const res = await fetch(`${BASE_URL}/scheduler/tasks/${encodeURIComponent(taskName)}/disable`, {
+    const res = await authFetch(`${BASE_URL}/scheduler/tasks/${encodeURIComponent(taskName)}/disable`, {
       method: 'POST',
     });
     return handleResponse(res);
@@ -369,7 +431,7 @@ export const api = {
     formData.append('archive', file);
     formData.append('dry_run', String(dryRun));
 
-    const res = await fetch(`${BASE_URL}/imports/upload`, {
+    const res = await authFetch(`${BASE_URL}/imports/upload`, {
       method: 'POST',
       body: formData,
     });
@@ -382,12 +444,12 @@ export const api = {
 
   // ── Config & Vaults ─────────────────────────────────────────────
   async getConfig(): Promise<{ ok: boolean; path: string; content: string }> {
-    const res = await fetch(`${BASE_URL}/config`);
+    const res = await authFetch(`${BASE_URL}/config`);
     return handleResponse(res);
   },
 
   async saveConfig(content: string): Promise<any> {
-    const res = await fetch(`${BASE_URL}/config`, {
+    const res = await authFetch(`${BASE_URL}/config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content }),
@@ -396,7 +458,7 @@ export const api = {
   },
 
   async getVaults(): Promise<{ current_vault: string; vaults: string[] }> {
-    const res = await fetch(`${BASE_URL}/vaults`);
+    const res = await authFetch(`${BASE_URL}/vaults`);
     const data = await handleResponse<any>(res);
     const current = data.current || data.current_vault || 'default';
     const list = Array.isArray(data.vaults)
@@ -406,7 +468,7 @@ export const api = {
   },
 
   async switchVault(name: string): Promise<{ ok: boolean; current_vault: string }> {
-    const res = await fetch(`${BASE_URL}/vaults/switch`, {
+    const res = await authFetch(`${BASE_URL}/vaults/switch`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),

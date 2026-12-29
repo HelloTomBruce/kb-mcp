@@ -52,6 +52,27 @@ def load_config() -> dict[str, Any]:
         return {}
 
 
+def get_admin_token() -> str | None:
+    """Return the admin console API bearer token, if configured.
+
+    Priority:
+    1. ``KB_ADMIN_TOKEN`` env var
+    2. Config file ``admin.token`` value
+
+    Returns ``None`` when neither is set — the admin console then runs
+    without authentication (local-only mode).
+    """
+    env = os.environ.get("KB_ADMIN_TOKEN")
+    if env:
+        return env
+    admin = load_config().get("admin")
+    if isinstance(admin, dict):
+        raw = admin.get("token")
+        if raw:
+            return str(raw)
+    return None
+
+
 def get_data_dir() -> Path:
     """Return the KB data directory from config or default.
 
@@ -222,6 +243,7 @@ __all__ = [
     "TEMPLATE",
     "config_path",
     "ensure_config",
+    "get_admin_token",
     "get_data_dir",
     "get_embedding_api_key",
     "get_embedding_block",
