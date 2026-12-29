@@ -22,7 +22,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { api } from '../../api/client';
+import { api, authFetch } from '../../api/client';
 import { toast } from 'sonner';
 
 interface ReindexLogItem {
@@ -98,7 +98,7 @@ export const SettingsPage: React.FC = () => {
     e.preventDefault();
     if (!newVaultName.trim()) return;
     try {
-      await fetch('/api/vaults', {
+      await authFetch('/api/vaults', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newVaultName.trim() }),
@@ -125,7 +125,7 @@ export const SettingsPage: React.FC = () => {
     });
 
     try {
-      const response = await fetch('/api/vaults/embed?stream=1', {
+      const response = await authFetch('/api/vaults/embed?stream=1', {
         method: 'POST',
         headers: {
           Accept: 'text/event-stream',

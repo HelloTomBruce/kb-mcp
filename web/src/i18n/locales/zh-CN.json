@@ -315,5 +315,12 @@
     "saveConfig": "保存配置",
     "saveConfigSuccess": "配置文件保存成功",
     "loadingSettings": "正在加载系统设置..."
+  },
+  "auth": {
+    "title": "管理员验证",
+    "description": "请输入管理员 Token",
+    "placeholder": "管理员 Token",
+    "submit": "提交",
+    "invalid": "Token 验证失败，请重试"
   }
 }

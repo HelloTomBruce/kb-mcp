@@ -6,6 +6,7 @@ JSON API under ``/api/*``. There are no server-side rendered pages anymore.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +16,11 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from kb_mcp_lite.admin._auth import TokenGetter
 from kb_mcp_lite.admin._helpers import create_default_store
 from kb_mcp_lite.store.sqlite import SqliteStore
+
+logger = logging.getLogger("kb_mcp_lite.admin")
 
 _THIS_DIR = Path(__file__).resolve().parent
 PACKAGE_DIR = _THIS_DIR.parent  # kb_mcp_lite/
@@ -47,7 +51,10 @@ class ApiLinkWrite(BaseModel):
     rel: str = "relates-to"
 
 
-def create_app(store: SqliteStore | None = None) -> FastAPI:
+def create_app(
+    store: SqliteStore | None = None,
+    token_getter: TokenGetter | None = None,
+) -> FastAPI:
     app = FastAPI(title="kb-mcp admin", version="0.1")
 
     app.add_middleware(
@@ -103,6 +110,12 @@ def create_app(store: SqliteStore | None = None) -> FastAPI:
     register_doc_routes(app)
     register_meta_routes(app)
 
+    # Bearer-token auth for /api/*; skipped entirely when no token is
+    # configured (zero-config backward compatibility, local-only mode).
+    from kb_mcp_lite.admin._auth import install_auth_middleware, resolve_admin_token
+
+    app.state.admin_auth_enabled = install_auth_middleware(app, token_getter or resolve_admin_token)
+
     return app
 
 
@@ -115,4 +128,6 @@ def run_admin(
     import uvicorn
 
     app = create_app(store=store)
+    if not app.state.admin_auth_enabled:
+        logger.warning("admin API 无鉴权，仅限本机使用；暴露前请配置 KB_ADMIN_TOKEN")
     uvicorn.run(app, host=host, port=port, log_level="info")
