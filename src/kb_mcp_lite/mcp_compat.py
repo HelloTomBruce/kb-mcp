@@ -16,6 +16,7 @@ in ``kb_mcp_lite`` may ``import mcp`` (enforced by
 
 from __future__ import annotations
 
+import importlib
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _package_version
 
@@ -46,22 +47,27 @@ def load_mcp_sdk() -> SdkBinding:
     a bare ``RuntimeError`` is not portable under 2.x).
     """
     try:
-        from mcp.server.mcpserver import MCPServer
+        # importlib keeps these bindings invisible to static analysis: the
+        # two SDK majors disagree about which modules exist, so static
+        # imports would need mutually-exclusive type: ignore comments
+        # depending on whichever major happens to be installed.
+        server_cls = importlib.import_module("mcp.server.mcpserver").MCPServer
 
-        return SdkBinding(MCPServer, _sdk_version(), _v2_tool_error())
+        return SdkBinding(server_cls, _sdk_version(), _v2_tool_error())
     except ImportError:
-        from mcp.server.fastmcp import FastMCP  # type: ignore[attr-defined]
+        server_cls = importlib.import_module("mcp.server.fastmcp").FastMCP
 
-        return SdkBinding(FastMCP, _sdk_version(), _v1_tool_error())
+        return SdkBinding(server_cls, _sdk_version(), _v1_tool_error())
 
 
 def _v2_tool_error() -> type:
     """``ToolError`` under 2.x; re-exported location varies by minor."""
+    base = importlib.import_module("mcp.server.mcpserver")
     try:
-        from mcp.server.mcpserver import ToolError  # type: ignore[attr-defined]
-    except ImportError:  # pragma: no cover - older 2.x minors
-        from mcp.server.mcpserver.tools.base import ToolError
-    return ToolError
+        return base.ToolError
+    except AttributeError:  # pragma: no cover - older 2.x minors
+        tools_base = importlib.import_module("mcp.server.mcpserver.tools.base")
+        return tools_base.ToolError
 
 
 def _v1_tool_error() -> type:
@@ -70,12 +76,10 @@ def _v1_tool_error() -> type:
     real ``ToolError`` when the installed 1.x provides one, for symmetry.
     """
     try:
-        from mcp.server.fastmcp.exceptions import (  # type: ignore[import-not-found]
-            ToolError,
-        )
+        exceptions = importlib.import_module("mcp.server.fastmcp.exceptions")
+        return exceptions.ToolError
     except ImportError:  # pragma: no cover - early 1.x minors
         return RuntimeError
-    return ToolError
 
 
 def _sdk_version() -> str:
